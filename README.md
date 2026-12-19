@@ -26,7 +26,7 @@ chmod +x scripts/check-env.sh && ./scripts/check-env.sh
 | :--- | :--- | :--- |
 | **Godot 4.8 `.NET` (Mono)** | Official Linux x86_64 `.NET` zip (**avoid Flatpak**) | Download `Godot_v4.8-stable_mono_linux.x86_64.zip` from [godotengine.org/download](https://godotengine.org/download) or [Godot GitHub Releases](https://github.com/godotengine/godot/releases). Extract to `~/.local/opt/godot` and symlink the binary to `~/.local/bin/godot`. |
 | **.NET 10 SDK** | Required by Godot 4.8 `.NET` | `sudo dnf install dotnet-sdk-10.0` |
-| **Blender** | Native CLI binary (**avoid Flatpak**) | `sudo dnf install blender` (or official Linux tarball from [blender.org](https://www.blender.org/download/)) |
+| **Blender** | Native CLI binary (**avoid Flatpak**) | `sudo dnf install blender`, **or** extract the official Linux tarball from [blender.org](https://www.blender.org/download/) to `~/.local/opt/blender` and symlink `~/.local/bin/blender` |
 | **Git & GitHub CLI** | VCS & repository operations | `sudo dnf install git` and [cli.github.com](https://cli.github.com/) |
 
 > **Why avoid Flatpak for Godot & Blender?**
@@ -88,4 +88,4 @@ The bundled plugin configures two stdio MCP servers:
 - **`netstorm-godot`** — `npx -y @coding-solo/godot-mcp` (auto-detects `godot` on `$PATH`; override via `GODOT_PATH` env var if installed elsewhere).
 - **`netstorm-blender`** — `uvx mcp-for-blender` (connects to the Blender add-on on localhost port `9876`).
 
-The plugin ships with `"disabled": true` so it does not emit startup errors before Godot and Blender are installed. Once both are installed, enable **NetStorm Godot & Blender MCP** in Antigravity Customizations. See [.agents/plugins/netstorm-mcp/README.md](.agents/plugins/netstorm-mcp/README.md) for details.
+The plugin is enabled by default for this workspace now that Godot 4.8 `.NET` and Blender are installed. Manage **NetStorm Godot & Blender MCP** anytime in Antigravity Customizations, and see [.agents/plugins/netstorm-mcp/README.md](.agents/plugins/netstorm-mcp/README.md) for details.

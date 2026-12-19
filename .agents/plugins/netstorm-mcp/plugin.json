@@ -4,7 +4,6 @@
   "description": "MCP servers connecting Antigravity to Godot 4 and Blender for scene wiring, execution, and interactive 3D asset modeling in the NetStorm remake.",
   "version": "0.1.0",
   "repository": "https://github.com/Artanis1551/netstorm-godot",
-  "disabled": true,
   "suggestedPrompts": [
     "Verify Godot and Blender MCP server connectivity for this project",
     "Wire a new modular bridge asset into a Godot 4 .tscn scene",
