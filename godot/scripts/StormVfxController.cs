@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 namespace NetStorm.Godot;
@@ -257,6 +258,153 @@ public static class StormVfxController
 
         effectsRoot.AddChild(particles);
         effectsRoot.GetTree().CreateTimer(0.8).Timeout += particles.QueueFree;
+    }
+
+    /// <summary>
+    /// Spawns tumbling sandstone/rock debris chunks and an expanding shockwave ring when bridges or turrets collapse.
+    /// </summary>
+    public static void SpawnCollapseDebris(Node3D effectsRoot, Vector3 worldPos, Color rockColor)
+    {
+        Random rng = Random.Shared;
+        Node3D container = new() { Name = "CollapseDebris", Position = worldPos };
+        effectsRoot.AddChild(container);
+
+        StandardMaterial3D rockMat = new()
+        {
+            AlbedoColor = rockColor,
+            Roughness = 0.85f,
+            Metallic = 0.05f,
+        };
+
+        int count = rng.Next(10, 15);
+        for (int i = 0; i < count; i++)
+        {
+            float sx = 0.08f + (float)rng.NextDouble() * 0.11f;
+            float sy = 0.06f + (float)rng.NextDouble() * 0.09f;
+            float sz = 0.08f + (float)rng.NextDouble() * 0.11f;
+            MeshInstance3D chunk = new()
+            {
+                Mesh = new BoxMesh { Size = new Vector3(sx, sy, sz) },
+                MaterialOverride = rockMat,
+                Position = new Vector3(
+                    ((float)rng.NextDouble() - 0.5f) * 0.6f,
+                    (float)rng.NextDouble() * 0.25f,
+                    ((float)rng.NextDouble() - 0.5f) * 0.6f),
+                Rotation = new Vector3(
+                    (float)rng.NextDouble() * Mathf.Tau,
+                    (float)rng.NextDouble() * Mathf.Tau,
+                    (float)rng.NextDouble() * Mathf.Tau),
+            };
+            container.AddChild(chunk);
+
+            Vector3 endPos = chunk.Position + new Vector3(
+                ((float)rng.NextDouble() - 0.5f) * 1.4f,
+                -2.6f - (float)rng.NextDouble() * 1.4f,
+                ((float)rng.NextDouble() - 0.5f) * 1.4f);
+            Vector3 endRot = chunk.Rotation + new Vector3(
+                (float)rng.NextDouble() * 6f,
+                (float)rng.NextDouble() * 6f,
+                (float)rng.NextDouble() * 6f);
+            float dur = 0.55f + (float)rng.NextDouble() * 0.30f;
+
+            Tween tween = effectsRoot.CreateTween().SetParallel(true);
+            tween.TweenProperty(chunk, "position", endPos, dur).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad);
+            tween.TweenProperty(chunk, "rotation", endRot, dur);
+            tween.TweenProperty(chunk, "scale", Vector3.One * 0.05f, dur).SetDelay(dur * 0.5f);
+        }
+
+        // Expanding translucent dust/shockwave ring
+        SpawnExpandingRing(effectsRoot, worldPos + new Vector3(0f, 0.12f, 0f), rockColor.Lightened(0.28f), startRadius: 0.18f, endScale: 2.8f, duration: 0.45f, emissionEnergy: 1.4f);
+        SpawnImpactSparks(effectsRoot, worldPos + new Vector3(0f, 0.15f, 0f), rockColor.Lightened(0.4f));
+        effectsRoot.GetTree().CreateTimer(1.0).Timeout += container.QueueFree;
+    }
+
+    /// <summary>
+    /// Spawns a brief bright emissive muzzle flash sphere at the turret firing origin.
+    /// </summary>
+    public static void SpawnMuzzleFlash(Node3D effectsRoot, Vector3 worldPos, Color color)
+    {
+        MeshInstance3D flash = new()
+        {
+            Name = "MuzzleFlash",
+            Mesh = new SphereMesh { Radius = 0.16f, Height = 0.32f, RadialSegments = 12, Rings = 6 },
+            MaterialOverride = new StandardMaterial3D
+            {
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = new Color(color.R, color.G, color.B, 0.95f),
+                EmissionEnabled = true,
+                Emission = color,
+                EmissionEnergyMultiplier = 3.8f,
+            },
+            Position = worldPos,
+            Scale = Vector3.One * 0.65f,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        effectsRoot.AddChild(flash);
+
+        Tween tween = effectsRoot.CreateTween().SetParallel(true);
+        tween.TweenProperty(flash, "scale", Vector3.One * 1.9f, 0.14f).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(flash.MaterialOverride, "albedo_color:a", 0.0f, 0.14f);
+        effectsRoot.GetTree().CreateTimer(0.18).Timeout += flash.QueueFree;
+    }
+
+    /// <summary>
+    /// Spawns a golden expanding shield wave when a Sun Blocker intercepts an incoming Sun/Thunder shot.
+    /// </summary>
+    public static void SpawnShieldDeflectRing(Node3D effectsRoot, Vector3 worldPos)
+    {
+        Color gold = new(1.0f, 0.84f, 0.28f);
+        SpawnExpandingRing(effectsRoot, worldPos + new Vector3(0f, 0.55f, 0f), gold, startRadius: 0.22f, endScale: 2.9f, duration: 0.38f, emissionEnergy: 3.4f);
+        SpawnImpactSparks(effectsRoot, worldPos + new Vector3(0f, 0.55f, 0f), gold);
+    }
+
+    /// <summary>
+    /// Spawns an icy aqua frost burst ring when a Rain Tower hits and slows a target.
+    /// </summary>
+    public static void SpawnFrostBurst(Node3D effectsRoot, Vector3 worldPos)
+    {
+        Color frost = new(0.42f, 0.88f, 1.0f);
+        SpawnExpandingRing(effectsRoot, worldPos + new Vector3(0f, 0.35f, 0f), frost, startRadius: 0.18f, endScale: 2.5f, duration: 0.42f, emissionEnergy: 2.6f);
+        SpawnImpactSparks(effectsRoot, worldPos + new Vector3(0f, 0.40f, 0f), frost);
+    }
+
+    private static void SpawnExpandingRing(
+        Node3D effectsRoot,
+        Vector3 worldPos,
+        Color color,
+        float startRadius,
+        float endScale,
+        float duration,
+        float emissionEnergy)
+    {
+        StandardMaterial3D mat = new()
+        {
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = new Color(color.R, color.G, color.B, 0.88f),
+            EmissionEnabled = true,
+            Emission = color,
+            EmissionEnergyMultiplier = emissionEnergy,
+        };
+
+        MeshInstance3D ring = new()
+        {
+            Name = "ShockwaveRing",
+            Mesh = new TorusMesh { InnerRadius = startRadius, OuterRadius = startRadius + 0.08f, Rings = 24, RingSegments = 8 },
+            MaterialOverride = mat,
+            Position = worldPos,
+            Scale = Vector3.One,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        effectsRoot.AddChild(ring);
+
+        Tween tween = effectsRoot.CreateTween().SetParallel(true);
+        tween.TweenProperty(ring, "scale", new Vector3(endScale, 1.0f, endScale), duration).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
+        tween.TweenProperty(mat, "albedo_color:a", 0.0f, duration);
+        effectsRoot.GetTree().CreateTimer(duration + 0.05).Timeout += ring.QueueFree;
     }
 
     private static MeshInstance3D CreateCloudPlane(string name, string shaderPath, Vector2 size, float yPos)

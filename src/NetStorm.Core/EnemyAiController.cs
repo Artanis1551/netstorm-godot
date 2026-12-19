@@ -8,6 +8,32 @@ public enum AiProfile
     Fortress,
 }
 
+public enum AiDifficulty
+{
+    Novice,
+    HighPriest,
+    StormLord,
+}
+
+public static class AiDifficultyExtensions
+{
+    public static float GetCadenceMultiplier(this AiDifficulty difficulty) => difficulty switch
+    {
+        AiDifficulty.Novice => 1.35f,
+        AiDifficulty.HighPriest => 1.0f,
+        AiDifficulty.StormLord => 0.72f,
+        _ => throw new ArgumentOutOfRangeException(nameof(difficulty), difficulty, "Unknown AI difficulty."),
+    };
+
+    public static float GetIncomeMultiplier(this AiDifficulty difficulty) => difficulty switch
+    {
+        AiDifficulty.Novice => 0.80f,
+        AiDifficulty.HighPriest => 1.0f,
+        AiDifficulty.StormLord => 1.25f,
+        _ => throw new ArgumentOutOfRangeException(nameof(difficulty), difficulty, "Unknown AI difficulty."),
+    };
+}
+
 public sealed record AiActionResult(bool PlacedBridge, bool PlacedTurret, GridCoord? Anchor);
 
 public sealed class EnemyAiController
@@ -16,17 +42,24 @@ public sealed class EnemyAiController
     private readonly BridgeHand _bridgeHand;
     private float _elapsed;
 
-    public EnemyAiController(AiProfile profile, int seed = 1337, float actionIntervalSeconds = 2.5f)
+    public EnemyAiController(
+        AiProfile profile,
+        int seed = 1337,
+        float actionIntervalSeconds = 2.5f,
+        AiDifficulty difficulty = AiDifficulty.HighPriest)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(actionIntervalSeconds);
 
         Profile = profile;
-        ActionIntervalSeconds = actionIntervalSeconds;
+        Difficulty = difficulty;
+        ActionIntervalSeconds = actionIntervalSeconds * difficulty.GetCadenceMultiplier();
         _rng = new Random(seed);
         _bridgeHand = new BridgeHand(seed);
     }
 
     public AiProfile Profile { get; }
+
+    public AiDifficulty Difficulty { get; }
 
     public float ActionIntervalSeconds { get; }
 

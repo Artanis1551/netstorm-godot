@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, unshaded;
+render_mode cull_back, unshaded, fog_disabled;
 
 uniform vec4 deep_sky : source_color = vec4(0.18, 0.39, 0.68, 1.0);
 uniform vec4 cloud_mid : source_color = vec4(0.56, 0.73, 0.89, 1.0);
@@ -14,32 +14,41 @@ uniform float scale = 0.055;
 varying vec3 world_pos;
 
 float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
 }
 
 vec2 hash2(vec2 p) {
-    return vec2(
-        hash(p + vec2(17.3, 41.9)),
-        hash(p + vec2(83.1, 19.7))
-    );
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+vec2 grad(vec2 i) {
+    float a = hash(i) * 6.28318530718;
+    return vec2(cos(a), sin(a));
 }
 
 float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-        mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-        u.y
-    );
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+
+    float d00 = dot(grad(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0));
+    float d10 = dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+    float d01 = dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+    float d11 = dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+
+    float n = mix(mix(d00, d10, u.x), mix(d01, d11, u.x), u.y);
+    return clamp(0.5 + 0.5 * (n * 1.35), 0.0, 1.0);
 }
 
 float fbm(vec2 p) {
     float v = 0.0;
     float a = 0.5;
     mat2 rot = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         v += a * noise(p);
         p = rot * p * 2.03;
         a *= 0.5;
@@ -95,7 +104,7 @@ void fragment() {
     float deep_billow = fbm(uv_deep + warp * 0.45);
     float clouds = fbm(uv1 + warp * 0.85);
     float combined = mix(deep_billow, clouds, 0.68);
-    float crests = smoothstep(0.56, 0.88, clouds) * smoothstep(0.35, 0.78, deep_billow);
+    float crests = smoothstep(0.52, 0.82, clouds) * smoothstep(0.36, 0.74, deep_billow);
 
     float dist = length(xz);
     float radial = smoothstep(70.0, 16.0, dist);
@@ -106,8 +115,8 @@ void fragment() {
     float horizon_band = smoothstep(14.0, 48.0, dist) * smoothstep(74.0, 38.0, dist);
     vec3 horizon_tint = mix(horizon_cool.rgb, horizon_warm.rgb, sun_align);
 
-    vec3 col = mix(deep_sky.rgb, cloud_mid.rgb, smoothstep(0.24, 0.62, combined));
-    col = mix(col, cloud_highlight.rgb, crests * 0.88);
+    vec3 col = mix(deep_sky.rgb, cloud_mid.rgb, smoothstep(0.28, 0.64, combined));
+    col = mix(col, cloud_highlight.rgb, crests * 0.90);
     col = mix(col, horizon_tint, horizon_band * 0.32);
 
     float flash = sheet_lightning(xz, combined) * radial;

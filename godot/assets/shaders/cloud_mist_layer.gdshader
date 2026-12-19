@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, unshaded;
+render_mode blend_mix, depth_draw_never, cull_back, unshaded, fog_disabled;
 
 uniform vec4 mist_cool : source_color = vec4(0.72, 0.85, 0.96, 1.0);
 uniform vec4 mist_highlight : source_color = vec4(0.98, 0.99, 1.0, 1.0);
@@ -10,18 +10,28 @@ uniform float max_alpha = 0.30;
 varying vec3 world_pos;
 
 float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+vec2 grad(vec2 i) {
+    float a = hash(i) * 6.28318530718;
+    return vec2(cos(a), sin(a));
 }
 
 float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-        mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-        u.y
-    );
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+
+    float d00 = dot(grad(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0));
+    float d10 = dot(grad(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+    float d01 = dot(grad(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+    float d11 = dot(grad(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+
+    float n = mix(mix(d00, d10, u.x), mix(d01, d11, u.x), u.y);
+    return clamp(0.5 + 0.5 * (n * 1.35), 0.0, 1.0);
 }
 
 float fbm(vec2 p) {

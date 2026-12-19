@@ -15,6 +15,11 @@ public sealed record TurretSpec(
 
 public static class TurretCatalog
 {
+    public const float WorkshopPowerPerSecond = 2.5f;
+
+    public static int GetGolemCost(int ownedWorkshops) =>
+        Math.Max(40, 65 - Math.Max(0, ownedWorkshops) * 15);
+
     public static TurretSpec GetSpec(TurretKind kind) => kind switch
     {
         TurretKind.Cannon => new(TurretKind.Cannon, 40, 5.5f, 0.55f, 1.1f, 20f, MaxHp: 125f, Fury: FuryAlignment.Sun),
@@ -59,6 +64,26 @@ public sealed class TurretInstance
     public float CurrentHp { get; private set; }
 
     public bool IsDestroyed => CurrentHp <= 0f || StateMachine.State == TurretState.Destroyed;
+
+    public float FrostSlowSeconds { get; private set; }
+
+    public float EffectiveTickScale => FrostSlowSeconds > 0f ? 0.65f : 1.0f;
+
+    public void ApplyFrostSlow(float durationSeconds = 3.0f)
+    {
+        if (IsDestroyed)
+        {
+            return;
+        }
+
+        float clamped = MathF.Max(0f, durationSeconds);
+        FrostSlowSeconds = MathF.Max(FrostSlowSeconds, clamped);
+    }
+
+    public void TickStatusEffects(float dt)
+    {
+        FrostSlowSeconds = MathF.Max(0f, FrostSlowSeconds - MathF.Max(0f, dt));
+    }
 
     public void ApplyDamage(float amount)
     {

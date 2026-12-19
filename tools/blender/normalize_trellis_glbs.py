@@ -128,6 +128,105 @@ def normalize_one(name: str, max_footprint: float, max_height: float) -> dict[st
         obj.location += Vector((-cx2, -cy2, -bb_min2.z))
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
 
+    # Surgical bmesh studio-plinth trimmer for grounded figures with baked base discs
+    if name in ("unit_high_priest", "golem"):
+        import bmesh
+        from collections import defaultdict
+
+        trimmed_faces = 0
+        removed_verts = 0
+        for obj in objs:
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bm.verts.ensure_lookup_table()
+            bm.faces.ensure_lookup_table()
+            mw = obj.matrix_world
+
+            faces_to_del = []
+            for f in bm.faces:
+                ws = [mw @ v.co for v in f.verts]
+                if name == "unit_high_priest":
+                    if all(w.z < 0.075 for w in ws):
+                        faces_to_del.append(f)
+                else:
+                    max_r = max(math.hypot(w.x, w.y) for w in ws)
+                    if (
+                        all(w.z < 0.036 for w in ws)
+                        or (all(w.z < 0.060 for w in ws) and max_r > 0.21)
+                        or (all(w.z < 0.042 for w in ws) and max_r > 0.16)
+                    ):
+                        faces_to_del.append(f)
+
+            if faces_to_del:
+                trimmed_faces += len(faces_to_del)
+                bmesh.ops.delete(bm, geom=faces_to_del, context="FACES")
+
+            # For golem, also strip disconnected studio-base pebbles/debris without welding UVs
+            if name == "golem" and len(bm.faces) > 0:
+                bm.faces.ensure_lookup_table()
+                key_to_faces: dict[tuple[int, int, int], list[int]] = defaultdict(list)
+                face_keys: list[list[tuple[int, int, int]]] = []
+                face_max_z: list[float] = []
+                for idx, f in enumerate(bm.faces):
+                    keys = []
+                    mz = -1e9
+                    for v in f.verts:
+                        w = mw @ v.co
+                        if w.z > mz:
+                            mz = w.z
+                        k = (round(w.x * 500.0), round(w.y * 500.0), round(w.z * 500.0))
+                        keys.append(k)
+                        key_to_faces[k].append(idx)
+                    face_keys.append(keys)
+                    face_max_z.append(mz)
+
+                visited_f = [False] * len(bm.faces)
+                debris_faces = []
+                for start_idx in range(len(bm.faces)):
+                    if visited_f[start_idx]:
+                        continue
+                    stack = [start_idx]
+                    visited_f[start_idx] = True
+                    comp = []
+                    comp_max_z = -1e9
+                    while stack:
+                        cur = stack.pop()
+                        comp.append(cur)
+                        if face_max_z[cur] > comp_max_z:
+                            comp_max_z = face_max_z[cur]
+                        for k in face_keys[cur]:
+                            for nb in key_to_faces[k]:
+                                if not visited_f[nb]:
+                                    visited_f[nb] = True
+                                    stack.append(nb)
+                    if len(comp) < 1500 and comp_max_z < 0.15:
+                        debris_faces.extend(bm.faces[i] for i in comp)
+
+                if debris_faces:
+                    trimmed_faces += len(debris_faces)
+                    bmesh.ops.delete(bm, geom=debris_faces, context="FACES")
+
+            orphan_verts = [v for v in bm.verts if not v.link_faces]
+            if orphan_verts:
+                removed_verts += len(orphan_verts)
+                bmesh.ops.delete(bm, geom=orphan_verts, context="VERTS")
+
+            bm.to_mesh(obj.data)
+            bm.free()
+            obj.data.update()
+
+        bb_min3, bb_max3 = compute_world_bbox(objs)
+        cx3 = (bb_min3.x + bb_max3.x) * 0.5
+        cy3 = (bb_min3.y + bb_max3.y) * 0.5
+        for obj in objs:
+            obj.location += Vector((-cx3, -cy3, -bb_min3.z))
+        bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+        bb_min2, bb_max2 = compute_world_bbox(objs)
+        print(
+            f"[normalize_trellis] Trimmed plinth on {name}: "
+            f"faces={trimmed_faces}, orphan_verts={removed_verts}, new_min_z={bb_min2.z:.4f}"
+        )
+
     # Attach sleek brass rotor cap + 4 thin crossed warm-oak-and-brass rotor blades to whirligig
     if name == "whirligig":
         import bmesh

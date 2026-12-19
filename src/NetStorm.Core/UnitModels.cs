@@ -45,6 +45,20 @@ public sealed class HarvesterUnit
 
     public GridCoord? TargetCoord { get; set; }
 
+    public float FrostSlowSeconds { get; private set; }
+
+    public float MoveSpeedMultiplier => FrostSlowSeconds > 0f ? 0.55f : 1.0f;
+
+    public void ApplyFrostSlow(float durationSeconds = 3.0f)
+    {
+        FrostSlowSeconds = MathF.Max(FrostSlowSeconds, MathF.Max(0f, durationSeconds));
+    }
+
+    public void TickStatusEffects(float dt)
+    {
+        FrostSlowSeconds = MathF.Max(0f, FrostSlowSeconds - MathF.Max(0f, dt));
+    }
+
     /// <summary>
     /// Advances the harvester state machine for one simulation step.
     /// When arriving at the target temple in <see cref="HarvesterState.ReturningToTemple"/> (<paramref name="atTarget"/> is true),
@@ -248,6 +262,20 @@ public sealed class HighPriestUnit
     public PriestState State { get; private set; }
 
     public int? CarriedByUnitId { get; private set; }
+
+    public float FrostSlowSeconds { get; private set; }
+
+    public float MoveSpeedMultiplier => FrostSlowSeconds > 0f ? 0.55f : 1.0f;
+
+    public void ApplyFrostSlow(float durationSeconds = 3.0f)
+    {
+        FrostSlowSeconds = MathF.Max(FrostSlowSeconds, MathF.Max(0f, durationSeconds));
+    }
+
+    public void TickStatusEffects(float dt)
+    {
+        FrostSlowSeconds = MathF.Max(0f, FrostSlowSeconds - MathF.Max(0f, dt));
+    }
 
     public void ApplyDamage(float amount)
     {

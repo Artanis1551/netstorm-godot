@@ -35,10 +35,12 @@ public partial class GameMenuController : CanvasLayer
     [
         ("F4", "Center on Temple"),
         ("WASD / Arrows", "Pan Camera"),
+        ("RMB / MMB Drag", "Pan Camera"),
         ("Wheel", "Zoom Camera"),
         ("B", "Bridge Mode"),
         ("1–3", "Select Bridge Hand"),
         ("R / RMB", "Rotate Bridge"),
+        ("E", "Repair Bridge (10 SP)"),
         ("T", "Build Turret Mode"),
         ("P", "High Priest Mode"),
         ("G", "Spawn Golem"),
@@ -51,6 +53,7 @@ public partial class GameMenuController : CanvasLayer
     public event Action? ContinueCampaignRequested;
     public event Action? OpenCampaignArchivesRequested;
     public event Action? StartSkirmishRequested;
+    public event Action<SkirmishConfig>? CustomSkirmishLaunchRequested;
     public event Action? ResumeGameRequested;
     public event Action? RestartMissionRequested;
     public event Action? ReturnToMainMenuRequested;
@@ -64,7 +67,8 @@ public partial class GameMenuController : CanvasLayer
     public bool IsPauseMenuOpen => _pauseBackdrop?.Visible ?? false;
     public bool IsOptionsOpen => _optionsBackdrop?.Visible ?? false;
     public bool IsBriefingOpen => _briefingBackdrop?.Visible ?? false;
-    public bool IsBlockingGameplayInput => IsMainMenuOpen || IsPauseMenuOpen || IsOptionsOpen || IsBriefingOpen;
+    public bool IsSkirmishSetupOpen => _skirmishBackdrop?.Visible ?? false;
+    public bool IsBlockingGameplayInput => IsMainMenuOpen || IsPauseMenuOpen || IsOptionsOpen || IsBriefingOpen || IsSkirmishSetupOpen;
 
     private bool _initialized;
     private GameAudioSettings _currentSettings = new();
@@ -94,8 +98,18 @@ public partial class GameMenuController : CanvasLayer
     private PanelContainer? _briefingTutorialBadge;
     private Label? _briefingTitleLabel;
     private Label? _briefingLoreLabel;
+    private PanelContainer? _briefingRivalBox;
+    private Label? _briefingRivalHeaderLabel;
+    private Label? _briefingRivalTauntLabel;
     private Label? _briefingObjectiveLabel;
     private HFlowContainer? _briefingArsenalFlow;
+
+    // 2b. Custom Skirmish Setup controls
+    private ColorRect? _skirmishBackdrop;
+    private OptionButton? _skirmishFuryOption;
+    private OptionButton? _skirmishDifficultyOption;
+    private OptionButton? _skirmishIslandsOption;
+    private SpinBox? _skirmishSeedSpinBox;
 
     // 3. Pause Menu controls
     private ColorRect? _pauseBackdrop;
@@ -209,6 +223,20 @@ public partial class GameMenuController : CanvasLayer
             _briefingLoreLabel.Text = mission.Briefing;
         }
 
+        if (_briefingRivalBox is not null && _briefingRivalHeaderLabel is not null && _briefingRivalTauntLabel is not null)
+        {
+            RivalDialogue dialogue = CampaignCatalog.GetRivalDialogue(mission.Id);
+            bool hasDialogue = !string.IsNullOrWhiteSpace(dialogue.PriestName) || !string.IsNullOrWhiteSpace(dialogue.Taunt);
+            _briefingRivalBox.Visible = hasDialogue;
+            if (hasDialogue)
+            {
+                _briefingRivalHeaderLabel.Text = string.IsNullOrWhiteSpace(dialogue.Title)
+                    ? $"RIVAL HIGH PRIEST · {dialogue.PriestName}"
+                    : $"RIVAL HIGH PRIEST · {dialogue.PriestName} — {dialogue.Title}";
+                _briefingRivalTauntLabel.Text = $"\"{dialogue.Taunt}\"";
+            }
+        }
+
         if (_briefingObjectiveLabel is not null)
         {
             _briefingObjectiveLabel.Text = mission.ObjectiveSummary;
@@ -230,6 +258,25 @@ public partial class GameMenuController : CanvasLayer
         if (_briefingBackdrop is not null)
         {
             _briefingBackdrop.Visible = false;
+        }
+    }
+
+    public void ShowSkirmishSetup()
+    {
+        EnsureInitialized();
+        HideMainMenu();
+
+        if (_skirmishBackdrop is not null)
+        {
+            _skirmishBackdrop.Visible = true;
+        }
+    }
+
+    public void HideSkirmishSetup()
+    {
+        if (_skirmishBackdrop is not null)
+        {
+            _skirmishBackdrop.Visible = false;
         }
     }
 
@@ -374,9 +421,10 @@ public partial class GameMenuController : CanvasLayer
         _rootControl.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(_rootControl);
 
-        // Order matters: tutorial HUD at bottom, then Main Menu, Pause, Briefing, and Options topmost.
+        // Order matters: tutorial HUD at bottom, then Main Menu, Skirmish Setup, Pause, Briefing, and Options topmost.
         BuildTutorialPanel(_rootControl);
         BuildMainMenu(_rootControl);
+        BuildSkirmishSetupModal(_rootControl);
         BuildPauseMenu(_rootControl);
         BuildMissionBriefingModal(_rootControl);
         BuildOptionsModal(_rootControl);
@@ -474,8 +522,8 @@ public partial class GameMenuController : CanvasLayer
         archivesBtn.Pressed += () => OpenCampaignArchivesRequested?.Invoke();
         buttonsBox.AddChild(archivesBtn);
 
-        Button skirmishBtn = CreateMenuButton("Skirmish Showcase", 480f, 40f, 14);
-        skirmishBtn.Pressed += () => StartSkirmishRequested?.Invoke();
+        Button skirmishBtn = CreateMenuButton("Skirmish & Sandbox", 480f, 40f, 14);
+        skirmishBtn.Pressed += ShowSkirmishSetup;
         buttonsBox.AddChild(skirmishBtn);
 
         Button optionsBtn = CreateMenuButton("Options & Controls", 480f, 40f, 14);
@@ -560,6 +608,44 @@ public partial class GameMenuController : CanvasLayer
         _briefingLoreLabel.AddThemeColorOverride("font_color", SoftSilver);
         vbox.AddChild(_briefingLoreLabel);
 
+        // Rival High Priest quote box
+        _briefingRivalBox = new PanelContainer
+        {
+            Visible = false,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        _briefingRivalBox.AddThemeStyleboxOverride(
+            "panel",
+            CreatePanelStyle(new Color(0.095f, 0.088f, 0.075f, 0.90f), AntiqueBronze, 1, 8, 14, 10));
+        vbox.AddChild(_briefingRivalBox);
+
+        VBoxContainer rivalVBox = new();
+        rivalVBox.AddThemeConstantOverride("separation", 4);
+        _briefingRivalBox.AddChild(rivalVBox);
+
+        _briefingRivalHeaderLabel = new Label
+        {
+            Text = "RIVAL HIGH PRIEST",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        _briefingRivalHeaderLabel.AddThemeFontSizeOverride("font_size", 11);
+        _briefingRivalHeaderLabel.AddThemeColorOverride("font_color", BrightBronze);
+        rivalVBox.AddChild(_briefingRivalHeaderLabel);
+
+        _briefingRivalTauntLabel = new Label
+        {
+            Text = string.Empty,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            CustomMinimumSize = new Vector2(540f, 0f),
+        };
+        _briefingRivalTauntLabel.AddThemeFontSizeOverride("font_size", 13);
+        _briefingRivalTauntLabel.AddThemeColorOverride("font_color", Color.FromHtml("#F5E2B8"));
+        if (CreateItalicFont(_briefingRivalTauntLabel) is FontVariation rivalItalicFont)
+        {
+            _briefingRivalTauntLabel.AddThemeFontOverride("font", rivalItalicFont);
+        }
+        rivalVBox.AddChild(_briefingRivalTauntLabel);
+
         // Highlighted Primary Objective box
         PanelContainer objectiveBox = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         objectiveBox.AddThemeStyleboxOverride(
@@ -609,6 +695,219 @@ public partial class GameMenuController : CanvasLayer
             BriefingDismissed?.Invoke();
         };
         vbox.AddChild(beginBtn);
+    }
+
+    private void BuildSkirmishSetupModal(Control parent)
+    {
+        _skirmishBackdrop = CreateModalBackdrop("SkirmishSetupBackdrop", 0.56f);
+        parent.AddChild(_skirmishBackdrop);
+
+        CenterContainer center = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _skirmishBackdrop.AddChild(center);
+
+        PanelContainer card = new()
+        {
+            Name = "SkirmishSetupCard",
+            CustomMinimumSize = new Vector2(520f, 0f),
+            MouseFilter = Control.MouseFilterEnum.Stop,
+        };
+        card.AddThemeStyleboxOverride("panel", _modalPanelStyle);
+        center.AddChild(card);
+
+        VBoxContainer vbox = new();
+        vbox.AddThemeConstantOverride("separation", 12);
+        card.AddChild(vbox);
+
+        Label title = new()
+        {
+            Text = "CUSTOM SKIRMISH & SANDBOX",
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        title.AddThemeFontSizeOverride("font_size", 22);
+        title.AddThemeColorOverride("font_color", BrightBronze);
+        vbox.AddChild(title);
+
+        Label subtitle = new()
+        {
+            Text = "Configure your Fury allegiance, rival priest cunning, and archipelago seed.",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+        };
+        subtitle.AddThemeFontSizeOverride("font_size", 12);
+        subtitle.AddThemeColorOverride("font_color", SoftSilver);
+        vbox.AddChild(subtitle);
+
+        vbox.AddChild(CreateHorizontalDivider());
+
+        PanelContainer formBox = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        formBox.AddThemeStyleboxOverride("panel", CreatePanelStyle(InnerCardBg, MutedBronze, 1, 8, 16, 12));
+        vbox.AddChild(formBox);
+
+        VBoxContainer formRows = new();
+        formRows.AddThemeConstantOverride("separation", 10);
+        formBox.AddChild(formRows);
+
+        _skirmishFuryOption = BuildSkirmishOptionRow(formRows, "Fury Alignment",
+        [
+            ("Sun", (int)FuryAlignment.Sun),
+            ("Wind", (int)FuryAlignment.Wind),
+            ("Rain", (int)FuryAlignment.Rain),
+            ("Thunder", (int)FuryAlignment.Thunder),
+        ], defaultIndex: 0);
+
+        _skirmishDifficultyOption = BuildSkirmishOptionRow(formRows, "AI Difficulty",
+        [
+            ("Novice", (int)AiDifficulty.Novice),
+            ("High Priest", (int)AiDifficulty.HighPriest),
+            ("Storm Lord", (int)AiDifficulty.StormLord),
+        ], defaultIndex: 1);
+
+        _skirmishIslandsOption = BuildSkirmishOptionRow(formRows, "Archipelago Islands",
+        [
+            ("3 Islands", 3),
+            ("4 Islands", 4),
+            ("5 Islands", 5),
+            ("6 Islands", 6),
+        ], defaultIndex: 1);
+
+        HBoxContainer seedRow = new() { Alignment = BoxContainer.AlignmentMode.Center };
+        seedRow.AddThemeConstantOverride("separation", 10);
+        formRows.AddChild(seedRow);
+
+        Label seedLabel = new()
+        {
+            Text = "Map Seed",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        seedLabel.AddThemeFontSizeOverride("font_size", 13);
+        seedLabel.AddThemeColorOverride("font_color", WarmIvory);
+        seedRow.AddChild(seedLabel);
+
+        _skirmishSeedSpinBox = new SpinBox
+        {
+            MinValue = 1,
+            MaxValue = 999999,
+            Step = 1,
+            Rounded = true,
+            Value = Random.Shared.Next(1, 1000000),
+            CustomMinimumSize = new Vector2(126f, 34f),
+        };
+        if (_skirmishSeedSpinBox.GetLineEdit() is LineEdit seedEdit)
+        {
+            seedEdit.AddThemeFontSizeOverride("font_size", 13);
+            seedEdit.AddThemeColorOverride("font_color", WarmIvory);
+            seedEdit.AddThemeStyleboxOverride("normal", _btnNormalStyle);
+            seedEdit.AddThemeStyleboxOverride("focus", _btnHoverStyle);
+        }
+        seedRow.AddChild(_skirmishSeedSpinBox);
+
+        Button randomizeBtn = CreateMenuButton("Randomize", 96f, 34f, 12);
+        randomizeBtn.Pressed += () =>
+        {
+            if (_skirmishSeedSpinBox is not null)
+            {
+                _skirmishSeedSpinBox.Value = Random.Shared.Next(1, 1000000);
+            }
+        };
+        seedRow.AddChild(randomizeBtn);
+
+        vbox.AddChild(CreateHorizontalDivider());
+
+        Button launchBtn = CreateMenuButton("Launch Skirmish", 460f, 44f, 15, isPrimary: true);
+        launchBtn.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        launchBtn.Pressed += () =>
+        {
+            FuryAlignment fury = (FuryAlignment)(_skirmishFuryOption?.GetSelectedId() ?? (int)FuryAlignment.Sun);
+            AiDifficulty difficulty = (AiDifficulty)(_skirmishDifficultyOption?.GetSelectedId() ?? (int)AiDifficulty.HighPriest);
+            int islandCount = _skirmishIslandsOption?.GetSelectedId() ?? 4;
+            int seed = Mathf.Clamp(Mathf.RoundToInt((float)(_skirmishSeedSpinBox?.Value ?? 42719)), 1, 999999);
+
+            HideSkirmishSetup();
+            HideMainMenu();
+            CustomSkirmishLaunchRequested?.Invoke(new SkirmishConfig(fury, difficulty, islandCount, seed));
+        };
+        vbox.AddChild(launchBtn);
+
+        Button showcaseBtn = CreateMenuButton("Instant Battle Showcase", 460f, 38f, 13);
+        showcaseBtn.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        showcaseBtn.Pressed += () =>
+        {
+            HideSkirmishSetup();
+            HideMainMenu();
+            StartSkirmishRequested?.Invoke();
+        };
+        vbox.AddChild(showcaseBtn);
+
+        Button backBtn = CreateMenuButton("Back", 180f, 36f, 13);
+        backBtn.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        backBtn.Pressed += () =>
+        {
+            HideSkirmishSetup();
+            if (_mainMenuBackdrop is not null)
+            {
+                _mainMenuBackdrop.Visible = true;
+            }
+        };
+        vbox.AddChild(backBtn);
+    }
+
+    private OptionButton BuildSkirmishOptionRow(
+        VBoxContainer parent,
+        string labelText,
+        IReadOnlyList<(string Label, int Id)> options,
+        int defaultIndex)
+    {
+        HBoxContainer row = new() { Alignment = BoxContainer.AlignmentMode.Center };
+        row.AddThemeConstantOverride("separation", 10);
+        parent.AddChild(row);
+
+        Label label = new()
+        {
+            Text = labelText,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        label.AddThemeFontSizeOverride("font_size", 13);
+        label.AddThemeColorOverride("font_color", WarmIvory);
+        row.AddChild(label);
+
+        OptionButton optionBtn = new()
+        {
+            CustomMinimumSize = new Vector2(232f, 34f),
+            FocusMode = Control.FocusModeEnum.None,
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
+        };
+        optionBtn.AddThemeFontSizeOverride("font_size", 13);
+        ApplyButtonTheme(optionBtn, isPrimary: false);
+        optionBtn.MouseEntered += () => UiSoundRequested?.Invoke("sfx_ui_hover");
+        optionBtn.ItemSelected += _ => UiSoundRequested?.Invoke("sfx_ui_click");
+
+        foreach ((string itemLabel, int itemId) in options)
+        {
+            optionBtn.AddItem(itemLabel, itemId);
+        }
+
+        if (options.Count > 0)
+        {
+            optionBtn.Selected = Math.Clamp(defaultIndex, 0, options.Count - 1);
+        }
+
+        row.AddChild(optionBtn);
+        return optionBtn;
+    }
+
+    private static FontVariation? CreateItalicFont(Control control, float slant = -0.18f)
+    {
+        if (control.GetThemeDefaultFont() is not Font baseFont)
+        {
+            return null;
+        }
+
+        return new FontVariation
+        {
+            BaseFont = baseFont,
+            VariationTransform = new Transform2D(new Vector2(1f, 0f), new Vector2(slant, 1f), Vector2.Zero),
+        };
     }
 
     private void BuildPauseMenu(Control parent)
@@ -816,7 +1115,7 @@ public partial class GameMenuController : CanvasLayer
         rightCol.AddChild(controlsBox);
 
         VBoxContainer controlsList = new();
-        controlsList.AddThemeConstantOverride("separation", 5);
+        controlsList.AddThemeConstantOverride("separation", 4);
         controlsBox.AddChild(controlsList);
 
         foreach ((string key, string action) in ControlsReference)
@@ -827,7 +1126,7 @@ public partial class GameMenuController : CanvasLayer
 
             PanelContainer keyPill = new()
             {
-                CustomMinimumSize = new Vector2(108f, 0f),
+                CustomMinimumSize = new Vector2(124f, 0f),
             };
             keyPill.AddThemeStyleboxOverride(
                 "panel",

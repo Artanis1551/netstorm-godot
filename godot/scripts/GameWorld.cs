@@ -39,8 +39,14 @@ public partial class GameWorld : Node3D
     {
         public required TurretInstance Instance { get; init; }
         public required Node3D Node { get; init; }
+        public Node3D? ModelRoot { get; init; }
         public GridCoord? TargetCoord { get; set; }
         public Node3D? TargetNode { get; set; }
+        public float RecoilOffset { get; set; }
+        public float SpinAngle { get; set; }
+        public Node3D? HpBarRoot { get; init; }
+        public MeshInstance3D? HpFillMesh { get; init; }
+        public StandardMaterial3D? HpFillMat { get; init; }
     }
 
     private sealed class FlyingWhirligig
@@ -50,12 +56,35 @@ public partial class GameWorld : Node3D
         public required int OwnerId { get; init; }
         public float OrbitAngle { get; set; }
         public float OrbitRadius { get; init; }
+        public Node3D? RotorBlades { get; init; }
+        public Node3D? RotorHub { get; init; }
     }
 
     private sealed class ActiveLightningArc
     {
         public required Node3D Node { get; init; }
         public float RemainingSeconds { get; set; }
+    }
+
+    private sealed class ActiveProjectile
+    {
+        public required Node3D Node { get; init; }
+        public required Vector3 StartPos { get; init; }
+        public required Vector3 EndPos { get; init; }
+        public required float ArcHeight { get; init; }
+        public required float Duration { get; init; }
+        public required float SpinSpeed { get; init; }
+        public required Color ImpactColor { get; init; }
+        public required TurretKind Kind { get; init; }
+        public float Elapsed { get; set; }
+    }
+
+    private sealed class MinimapPingState
+    {
+        public required Vector2 GridPos { get; init; }
+        public required Color Color { get; init; }
+        public required float Duration { get; init; }
+        public float Remaining { get; set; }
     }
 
     private sealed class ActiveSacrificeVisual
@@ -67,7 +96,7 @@ public partial class GameWorld : Node3D
 
     private const int PlayerOwnerId = 1;
     private const int EnemyOwnerId = 2;
-    private const int GolemCost = 35;
+    private const int BridgeRepairCost = 10;
     private const float SimTickSeconds = 0.25f;
     private const float UnitMoveSpeed = 2.4f;
     private const int GridHalfExtent = 18;
@@ -78,7 +107,9 @@ public partial class GameWorld : Node3D
     private IslandGrid _grid = new();
     private StormEconomy _economy = new();
     private BridgeHand _bridgeHand = new(seed: 1997);
+    private AiDifficulty _activeDifficulty = AiDifficulty.HighPriest;
     private EnemyAiController _enemyAi = new(AiProfile.Harasser, seed: 1337, actionIntervalSeconds: 4.0f);
+    private readonly MatchStats _matchStats = new();
     private readonly AStarGrid2D _astar = new();
 
     private readonly Dictionary<GridCoord, Node3D> _tileVisuals = new();
@@ -89,7 +120,15 @@ public partial class GameWorld : Node3D
     private readonly List<FlyingWhirligig> _whirligigs = new();
     private readonly List<Node3D> _balloons = new();
     private readonly List<ActiveLightningArc> _lightningArcs = new();
+    private readonly List<ActiveProjectile> _projectiles = new();
+    private readonly List<MinimapPingState> _minimapPings = new();
     private ActiveSacrificeVisual? _activeSacrifice;
+    private float _minimapAccumulator;
+    private bool _isDragPanning;
+    private bool _rmbPressed;
+    private Vector2 _rmbDownPos;
+    private Vector2 _lastDragPos;
+    private float _rmbDragDistance;
 
     private PackedScene? _islandScene;
     private PackedScene? _bridgeScene;
@@ -240,9 +279,18 @@ public partial class GameWorld : Node3D
 
         _menus.StartSkirmishRequested += () =>
         {
+            _activeDifficulty = AiDifficulty.HighPriest;
             CampaignMission c1 = CampaignCatalog.GetById(3) ?? CampaignCatalog.All[0];
             StartPlayMission(c1, showBriefing: false);
             TriggerSkirmishShowcase();
+        };
+
+        _menus.CustomSkirmishLaunchRequested += cfg =>
+        {
+            _activeDifficulty = cfg.Difficulty;
+            CampaignMission custom = SkirmishGenerator.BuildMission(cfg);
+            _menus.HideSkirmishSetup();
+            StartPlayMission(custom, showBriefing: false);
         };
 
         _menus.ResumeGameRequested += ResumeFromPause;
@@ -450,6 +498,12 @@ public partial class GameWorld : Node3D
             TriggerSkirmishShowcase();
         };
         _ui.PauseMenuRequested += TogglePauseMenu;
+        _ui.MinimapCameraJumpRequested += gridPos =>
+        {
+            _cameraTarget = new Vector3(gridPos.X, 0f, gridPos.Y);
+            UpdateCameraTransform();
+            RecordTutorialEvent(TutorialEvent.CameraMovedOrCentered);
+        };
         _ui.CampaignMapClosed += () =>
         {
             if (_screenState == GameScreenState.MainMenu)
@@ -477,6 +531,11 @@ public partial class GameWorld : Node3D
         _mission = mission;
         _missionEnded = false;
         _lastSacrificeLitRunes = 0;
+        _matchStats.Reset();
+        if (mission.Id != 99)
+        {
+            _activeDifficulty = AiDifficulty.HighPriest;
+        }
         _tutorial = TutorialTracker.CreateForMission(mission.Id);
         _ui?.HideOutcomeModal();
 
@@ -495,7 +554,7 @@ public partial class GameWorld : Node3D
         }
 
         _bridgeHand = new BridgeHand(seed: 1997 + mission.Id * 31);
-        _enemyAi = new EnemyAiController(mission.EnemyAi, seed: 1337 + mission.Id * 17, actionIntervalSeconds: 4.5f);
+        _enemyAi = new EnemyAiController(mission.EnemyAi, seed: 1337 + mission.Id * 17, actionIntervalSeconds: 4.5f, difficulty: _activeDifficulty);
         _bridgeHp.Clear();
         _nextTurretId = 1;
         _nextUnitId = 1;
@@ -604,6 +663,13 @@ public partial class GameWorld : Node3D
         }
         _lightningArcs.Clear();
 
+        foreach (ActiveProjectile p in _projectiles)
+        {
+            p.Node.QueueFree();
+        }
+        _projectiles.Clear();
+        _minimapPings.Clear();
+
         if (_activeSacrifice is not null)
         {
             _activeSacrifice.Beam.QueueFree();
@@ -707,8 +773,11 @@ public partial class GameWorld : Node3D
         UpdateCameraPan(dt);
         UpdateUnitMovement(dt);
         UpdateTurretAiming(dt);
+        UpdateTurretAnimations(dt);
         UpdateWhirligigsAndBalloons(dt);
         UpdateLightningArcs(dt);
+        UpdateProjectiles(dt);
+        UpdateMinimapPings(dt);
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -719,6 +788,15 @@ public partial class GameWorld : Node3D
                 if (_menus?.IsOptionsOpen == true)
                 {
                     _menus.HideOptions();
+                }
+                else if (_menus?.IsSkirmishSetupOpen == true)
+                {
+                    _menus.HideSkirmishSetup();
+                    _menus.ShowMainMenu(
+                        FindNextCampaignMission(),
+                        _ui?.CompletedMissionIds.Count ?? 0,
+                        CampaignCatalog.All.Count,
+                        (_ui?.CompletedMissionIds.Contains(1) == true) && (_ui?.CompletedMissionIds.Contains(2) == true));
                 }
                 else if (_ui?.IsCampaignMapOpen == true)
                 {
@@ -743,7 +821,7 @@ public partial class GameWorld : Node3D
                 _audio?.PlaySfx("sfx_ui_click", -3f, pitchJitter: false);
                 return;
 
-            case InputEventKey key when key.Pressed && !key.Echo && key.Keycode == Key.M && _screenState != GameScreenState.MainMenu && _menus?.IsOptionsOpen != true && _menus?.IsBriefingOpen != true:
+            case InputEventKey key when key.Pressed && !key.Echo && key.Keycode == Key.M && _screenState != GameScreenState.MainMenu && _menus?.IsOptionsOpen != true && _menus?.IsBriefingOpen != true && _menus?.IsSkirmishSetupOpen != true:
                 _ui?.ToggleCampaignMap();
                 return;
 
@@ -751,6 +829,25 @@ public partial class GameWorld : Node3D
                 if (_screenState != GameScreenState.Playing || _ui?.IsCampaignMapOpen == true || _menus?.IsBlockingGameplayInput == true)
                 {
                     return;
+                }
+                if (_isDragPanning || _rmbPressed)
+                {
+                    Vector2 delta = motion.Position - _lastDragPos;
+                    _lastDragPos = motion.Position;
+                    if (_rmbPressed)
+                    {
+                        _rmbDragDistance += delta.Length();
+                    }
+                    if (_isDragPanning || _rmbDragDistance >= 6.0f)
+                    {
+                        float panScale = _cameraDistance * 0.0014f;
+                        Vector3 right = new(Mathf.Cos(Mathf.DegToRad(_cameraYawDeg)), 0f, -Mathf.Sin(Mathf.DegToRad(_cameraYawDeg)));
+                        Vector3 forward = new(-Mathf.Sin(Mathf.DegToRad(_cameraYawDeg)), 0f, -Mathf.Cos(Mathf.DegToRad(_cameraYawDeg)));
+                        _cameraTarget += (-right * delta.X + forward * delta.Y) * panScale;
+                        UpdateCameraTransform();
+                        RecordTutorialEvent(TutorialEvent.CameraMovedOrCentered);
+                        return;
+                    }
                 }
                 if (TryRaycastGridCoord(motion.Position, out GridCoord coord) && coord != _hoverAnchor)
                 {
@@ -760,25 +857,47 @@ public partial class GameWorld : Node3D
                 }
                 break;
 
-            case InputEventMouseButton button when button.Pressed:
+            case InputEventMouseButton button:
                 if (_screenState != GameScreenState.Playing || _ui?.IsCampaignMapOpen == true || _menus?.IsBlockingGameplayInput == true)
                 {
+                    _isDragPanning = false;
+                    _rmbPressed = false;
                     return;
                 }
-                if (button.ButtonIndex == MouseButton.Left)
+                if (button.ButtonIndex == MouseButton.Middle)
+                {
+                    _isDragPanning = button.Pressed;
+                    _lastDragPos = button.Position;
+                }
+                else if (button.ButtonIndex == MouseButton.Right)
+                {
+                    if (button.Pressed)
+                    {
+                        _rmbPressed = true;
+                        _rmbDownPos = button.Position;
+                        _lastDragPos = button.Position;
+                        _rmbDragDistance = 0f;
+                    }
+                    else
+                    {
+                        bool wasQuickClick = _rmbPressed && _rmbDragDistance < 6.0f;
+                        _rmbPressed = false;
+                        if (wasQuickClick && _mode == BuildMode.Bridge)
+                        {
+                            RotateBridgePiece();
+                        }
+                    }
+                }
+                else if (button.Pressed && button.ButtonIndex == MouseButton.Left)
                 {
                     HandlePrimaryClick();
                 }
-                else if (button.ButtonIndex == MouseButton.Right && _mode == BuildMode.Bridge)
-                {
-                    RotateBridgePiece();
-                }
-                else if (button.ButtonIndex == MouseButton.WheelUp)
+                else if (button.Pressed && button.ButtonIndex == MouseButton.WheelUp)
                 {
                     _cameraDistance = Mathf.Clamp(_cameraDistance - 1.5f, 8.0f, 38.0f);
                     UpdateCameraTransform();
                 }
-                else if (button.ButtonIndex == MouseButton.WheelDown)
+                else if (button.Pressed && button.ButtonIndex == MouseButton.WheelDown)
                 {
                     _cameraDistance = Mathf.Clamp(_cameraDistance + 1.5f, 8.0f, 38.0f);
                     UpdateCameraTransform();
@@ -802,7 +921,41 @@ public partial class GameWorld : Node3D
             return;
         }
 
+        _matchStats.ElapsedSeconds += dt;
+        float p1Before = _economy.GetPower(PlayerOwnerId);
+        float p2Before = _economy.GetPower(EnemyOwnerId);
         _economy.Tick(_grid, dt);
+
+        // Sun Workshop passive Storm Power generation (+2.5 SP/s per living owned Workshop)
+        int p1Workshops = CountOwnedWorkshops(PlayerOwnerId);
+        int p2Workshops = CountOwnedWorkshops(EnemyOwnerId);
+        if (p1Workshops > 0)
+        {
+            _economy.AddPower(PlayerOwnerId, p1Workshops * TurretCatalog.WorkshopPowerPerSecond * dt);
+        }
+        if (p2Workshops > 0)
+        {
+            _economy.AddPower(EnemyOwnerId, p2Workshops * TurretCatalog.WorkshopPowerPerSecond * dt);
+        }
+
+        float p1Gained = MathF.Max(0f, _economy.GetPower(PlayerOwnerId) - p1Before);
+        _matchStats.StormPowerHarvested += p1Gained;
+
+        // Apply AI difficulty income multiplier bonus/penalty delta
+        float p2BaseGain = MathF.Max(0f, _economy.GetPower(EnemyOwnerId) - p2Before);
+        float diffMult = _activeDifficulty.GetIncomeMultiplier();
+        if (p2BaseGain > 0f && MathF.Abs(diffMult - 1.0f) > 0.01f)
+        {
+            float adj = p2BaseGain * (diffMult - 1.0f);
+            if (adj > 0f)
+            {
+                _economy.AddPower(EnemyOwnerId, adj);
+            }
+            else if (-adj >= 1f)
+            {
+                _economy.TrySpend(EnemyOwnerId, (int)(-adj));
+            }
+        }
 
         // Enemy AI
         List<TurretInstance> turretInstances = _turrets.Select(t => t.Instance).ToList();
@@ -879,9 +1032,11 @@ public partial class GameWorld : Node3D
             float deposited = harvester.AdvanceWork(dt, atTarget, _grid, _economy);
             if (deposited > 0f && harvester.OwnerId == PlayerOwnerId)
             {
+                _matchStats.StormPowerHarvested += deposited;
                 _statusMessage = $"Golem deposited {deposited:0} Storm Power";
             }
 
+            harvester.TickStatusEffects(dt);
             if (harvester.TargetCoord != unit.LastTarget)
             {
                 unit.LastTarget = harvester.TargetCoord;
@@ -889,14 +1044,22 @@ public partial class GameWorld : Node3D
             }
         }
 
-        // Turret combat + Rain Tower self-regen
+        foreach (UnitVisualState unit in _units)
+        {
+            unit.Priest?.TickStatusEffects(dt);
+        }
+
+        // Turret combat + Rain Tower self-regen + Frost slow + Sun Blocker interception
         List<TurretVisualState> destroyedNow = new();
+        List<TurretInstance> allInstancesForSim = _turrets.Select(t => t.Instance).ToList();
         foreach (TurretVisualState turret in _turrets)
         {
             if (turret.Instance.IsDestroyed)
             {
                 continue;
             }
+
+            turret.Instance.TickStatusEffects(dt);
 
             if (turret.Instance.Spec.RegenPerSecond > 0f)
             {
@@ -909,34 +1072,81 @@ public partial class GameWorld : Node3D
             }
 
             (GridCoord? targetCoord, Node3D? targetNode, TurretVisualState? targetTurret, UnitVisualState? targetUnit) =
-                FindNearestEnemyTarget(turret.Instance);
+                FindNearestEnemyTarget(turret.Instance, allInstancesForSim);
 
             turret.TargetCoord = targetCoord;
             turret.TargetNode = targetNode;
 
-            TurretTickResult tick = turret.Instance.StateMachine.Tick(dt, targetCoord is not null);
+            TurretTickResult tick = turret.Instance.StateMachine.Tick(dt * turret.Instance.EffectiveTickScale, targetCoord is not null);
             if (tick.DidFire && targetCoord is GridCoord hitCoord)
             {
-                SpawnLightningArc(turret.Instance.Coord, hitCoord, turret.Instance.Spec.Kind);
-                _audio?.PlaySfx("sfx_cannon_fire", volumeDbOffset: -5.5f);
+                TurretKind kind = turret.Instance.Spec.Kind;
+                GridCoord finalHitCoord = hitCoord;
+                TurretVisualState? finalTargetTurret = targetTurret;
+                UnitVisualState? finalTargetUnit = targetUnit;
 
-                if (targetTurret is not null)
+                // Check Sun Blocker directional interception on Sun/Thunder attacks
+                int defenderOwnerId = turret.Instance.OwnerId == PlayerOwnerId ? EnemyOwnerId : PlayerOwnerId;
+                if (CombatSystem.CanBeInterceptedBySunBlocker(kind))
                 {
-                    targetTurret.Instance.ApplyDamage(turret.Instance.Spec.Damage);
-                    _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
-                    if (targetTurret.Instance.IsDestroyed)
+                    TurretInstance? blocker = CombatSystem.FindInterceptingSunBlocker(
+                        turret.Instance.Coord, hitCoord, defenderOwnerId, allInstancesForSim);
+                    if (blocker is not null)
                     {
-                        destroyedNow.Add(targetTurret);
+                        finalHitCoord = blocker.Coord;
+                        finalTargetTurret = _turrets.FirstOrDefault(t => t.Instance.Id == blocker.Id);
+                        finalTargetUnit = null;
+                        _matchStats.ShotsBlockedBySunBlocker++;
+                        if (_effectsRoot is not null)
+                        {
+                            StormVfxController.SpawnShieldDeflectRing(_effectsRoot, new Vector3(blocker.Coord.X, 0f, blocker.Coord.Y));
+                        }
+                        AddMinimapPing(blocker.Coord, new Color(1.0f, 0.86f, 0.25f));
+                        _statusMessage = blocker.OwnerId == PlayerOwnerId
+                            ? "Sun Blocker intercepted incoming shot!"
+                            : "Enemy Sun Blocker deflected our attack!";
                     }
                 }
-                else if (targetUnit?.Priest is HighPriestUnit hitPriest && hitPriest.State == PriestState.Active)
+
+                // Visual kickback recoil & distinct projectile/beam per turret kind
+                turret.RecoilOffset = kind is TurretKind.Cannon or TurretKind.ThunderCannon or TurretKind.Crossbow or TurretKind.DiscThrower ? 0.14f : 0f;
+                SpawnWeaponEffect(turret.Instance.Coord, finalHitCoord, kind, turret.Instance.OwnerId);
+                _audio?.PlaySfx("sfx_cannon_fire", volumeDbOffset: -5.5f);
+
+                if (finalTargetTurret is not null)
+                {
+                    finalTargetTurret.Instance.ApplyDamage(turret.Instance.Spec.Damage);
+                    if (kind == TurretKind.RainTower)
+                    {
+                        finalTargetTurret.Instance.ApplyFrostSlow(3.0f);
+                        if (_effectsRoot is not null)
+                        {
+                            StormVfxController.SpawnFrostBurst(_effectsRoot, new Vector3(finalHitCoord.X, 0f, finalHitCoord.Y));
+                        }
+                    }
+                    _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
+                    if (finalTargetTurret.Instance.IsDestroyed)
+                    {
+                        destroyedNow.Add(finalTargetTurret);
+                    }
+                }
+                else if (finalTargetUnit?.Priest is HighPriestUnit hitPriest && hitPriest.State == PriestState.Active)
                 {
                     hitPriest.ApplyDamage(turret.Instance.Spec.Damage);
+                    if (kind == TurretKind.RainTower)
+                    {
+                        hitPriest.ApplyFrostSlow(3.0f);
+                        if (_effectsRoot is not null)
+                        {
+                            StormVfxController.SpawnFrostBurst(_effectsRoot, new Vector3(finalHitCoord.X, 0f, finalHitCoord.Y));
+                        }
+                    }
                     _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
                     if (hitPriest.State == PriestState.Stunned)
                     {
-                        AddStunRing(targetUnit);
+                        AddStunRing(finalTargetUnit);
                         _audio?.PlaySfx("sfx_priest_stun", volumeDbOffset: -2f);
+                        AddMinimapPing(hitPriest.Position, new Color(1.0f, 0.90f, 0.30f));
                         if (hitPriest.OwnerId == EnemyOwnerId)
                         {
                             RecordTutorialEvent(TutorialEvent.EnemyPriestStunned);
@@ -946,7 +1156,16 @@ public partial class GameWorld : Node3D
                             : "Your High Priest was stunned!";
                     }
                 }
-                else if (_grid.TryGetTile(hitCoord, out GridTile? hitTile) &&
+                else if (finalTargetUnit?.Harvester is HarvesterUnit hitGolem && kind == TurretKind.RainTower)
+                {
+                    hitGolem.ApplyFrostSlow(3.0f);
+                    if (_effectsRoot is not null)
+                    {
+                        StormVfxController.SpawnFrostBurst(_effectsRoot, new Vector3(finalHitCoord.X, 0f, finalHitCoord.Y));
+                    }
+                    _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
+                }
+                else if (_grid.TryGetTile(finalHitCoord, out GridTile? hitTile) &&
                          hitTile is not null &&
                          hitTile.Kind == TileKind.Bridge &&
                          hitTile.OwnerId != 0 &&
@@ -954,9 +1173,12 @@ public partial class GameWorld : Node3D
                 {
                     _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
                     List<TurretInstance> allInstances = _turrets.Select(t => t.Instance).ToList();
-                    if (CombatSystem.DamageBridge(_grid, _bridgeHp, hitCoord, turret.Instance.Spec.Damage, allInstances, out CollapseResult collapse))
+                    if (CombatSystem.DamageBridge(_grid, _bridgeHp, finalHitCoord, turret.Instance.Spec.Damage, allInstances, out CollapseResult collapse))
                     {
-                        RemoveBridgeVisualWithSparks(hitCoord);
+                        _matchStats.BridgesSevered++;
+                        _matchStats.CascadesCollapsed += collapse.CollapsedBridges.Count;
+                        AddMinimapPing(finalHitCoord, new Color(1.0f, 0.38f, 0.22f));
+                        RemoveBridgeVisualWithSparks(finalHitCoord);
                         foreach (GridCoord collapsedCoord in collapse.CollapsedBridges)
                         {
                             RemoveBridgeVisualWithSparks(collapsedCoord);
@@ -983,9 +1205,11 @@ public partial class GameWorld : Node3D
 
         foreach (TurretVisualState dtTurret in destroyedNow)
         {
+            _matchStats.TurretsDestroyed++;
+            AddMinimapPing(dtTurret.Instance.Coord, new Color(1.0f, 0.42f, 0.16f));
             if (_effectsRoot is not null)
             {
-                StormVfxController.SpawnImpactSparks(_effectsRoot, new Vector3(dtTurret.Instance.Coord.X, 0.5f, dtTurret.Instance.Coord.Y), new Color(1.0f, 0.65f, 0.25f));
+                StormVfxController.SpawnCollapseDebris(_effectsRoot, new Vector3(dtTurret.Instance.Coord.X, 0.35f, dtTurret.Instance.Coord.Y), new Color(0.76f, 0.64f, 0.48f));
             }
             dtTurret.Node.QueueFree();
             _turrets.Remove(dtTurret);
@@ -1026,7 +1250,7 @@ public partial class GameWorld : Node3D
     {
         if (_effectsRoot is not null)
         {
-            StormVfxController.SpawnImpactSparks(_effectsRoot, new Vector3(coord.X, 0.25f, coord.Y), new Color(1.0f, 0.55f, 0.18f));
+            StormVfxController.SpawnCollapseDebris(_effectsRoot, new Vector3(coord.X, 0.12f, coord.Y), new Color(0.79f, 0.67f, 0.50f));
         }
         if (_tileVisuals.Remove(coord, out Node3D? visual))
         {
@@ -1034,7 +1258,9 @@ public partial class GameWorld : Node3D
         }
     }
 
-    private (GridCoord? Coord, Node3D? Node, TurretVisualState? Turret, UnitVisualState? Unit) FindNearestEnemyTarget(TurretInstance turret)
+    private (GridCoord? Coord, Node3D? Node, TurretVisualState? Turret, UnitVisualState? Unit) FindNearestEnemyTarget(
+        TurretInstance turret,
+        IReadOnlyList<TurretInstance> allInstances)
     {
         float maxRangeSq = turret.Spec.RangeTiles * turret.Spec.RangeTiles;
         GridCoord? bestCoord = null;
@@ -1089,22 +1315,13 @@ public partial class GameWorld : Node3D
 
         if (bestCoord is null)
         {
-            foreach (KeyValuePair<GridCoord, GridTile> entry in _grid.Tiles)
+            int enemyOwner = turret.OwnerId == PlayerOwnerId ? EnemyOwnerId : PlayerOwnerId;
+            GridCoord? leverageBridge = CombatSystem.FindHighestValueBridgeTarget(
+                _grid, allInstances, turret.Coord, turret.Spec.RangeTiles, enemyOwner);
+            if (leverageBridge is GridCoord bridgeCoord)
             {
-                if (entry.Value.Kind != TileKind.Bridge || entry.Value.OwnerId == 0 || entry.Value.OwnerId == turret.OwnerId)
-                {
-                    continue;
-                }
-
-                float dx = entry.Key.X - turret.Coord.X;
-                float dy = entry.Key.Y - turret.Coord.Y;
-                float d2 = dx * dx + dy * dy;
-                if (d2 <= maxRangeSq && d2 < bestDistSq)
-                {
-                    bestDistSq = d2;
-                    bestCoord = entry.Key;
-                    bestNode = _tileVisuals.GetValueOrDefault(entry.Key);
-                }
+                bestCoord = bridgeCoord;
+                bestNode = _tileVisuals.GetValueOrDefault(bridgeCoord);
             }
         }
 
@@ -1184,7 +1401,7 @@ public partial class GameWorld : Node3D
         {
             _missionEnded = true;
             _audio?.PlaySfx("sfx_defeat_toll", volumeDbOffset: -1f, pitchJitter: false);
-            _ui?.ShowDefeat(_mission, "Your vital Sun Blocker barricade was destroyed!");
+            _ui?.ShowDefeat(_mission, "Your vital Sun Blocker barricade was destroyed!", _matchStats);
             return;
         }
 
@@ -1192,7 +1409,7 @@ public partial class GameWorld : Node3D
         {
             _missionEnded = true;
             _audio?.PlaySfx("sfx_defeat_toll", volumeDbOffset: -1f, pitchJitter: false);
-            _ui?.ShowDefeat(_mission, "Your High Priest was sacrificed to the Furies!");
+            _ui?.ShowDefeat(_mission, "Your High Priest was sacrificed to the Furies!", _matchStats);
         }
     }
 
@@ -1203,9 +1420,13 @@ public partial class GameWorld : Node3D
             return;
         }
         _missionEnded = true;
+        if (_enemyPriest?.Priest is { State: PriestState.Sacrificed })
+        {
+            _matchStats.PriestsSacrificed++;
+        }
         _audio?.PlaySfx("sfx_victory_fanfare", volumeDbOffset: -1f, pitchJitter: false);
         _ui?.MarkMissionCompleted(_mission.Id);
-        _ui?.ShowVictory(_mission);
+        _ui?.ShowVictory(_mission, _matchStats);
         _statusMessage = $"Victory! Completed {_mission.Code}: {_mission.Title}";
     }
 
@@ -1292,10 +1513,11 @@ public partial class GameWorld : Node3D
                 else
                 {
                     Vector3 dir = toNext / dist;
+                    float speedMult = unit.Harvester?.MoveSpeedMultiplier ?? unit.Priest?.MoveSpeedMultiplier ?? 1.0f;
                     unit.Node.Position = new Vector3(
-                        current.X + dir.X * UnitMoveSpeed * dt,
+                        current.X + dir.X * UnitMoveSpeed * speedMult * dt,
                         0f,
-                        current.Z + dir.Z * UnitMoveSpeed * dt);
+                        current.Z + dir.Z * UnitMoveSpeed * speedMult * dt);
                     float targetYaw = Mathf.Atan2(-dir.X, -dir.Z);
                     unit.Node.Rotation = new Vector3(0f, Mathf.LerpAngle(unit.Node.Rotation.Y, targetYaw, dt * 10f), 0f);
                 }
@@ -1349,6 +1571,66 @@ public partial class GameWorld : Node3D
         }
     }
 
+    private void UpdateTurretAnimations(float dt)
+    {
+        Vector3 camPos = _camera?.GlobalPosition ?? Vector3.Zero;
+        foreach (TurretVisualState turret in _turrets)
+        {
+            if (turret.Instance.IsDestroyed)
+            {
+                continue;
+            }
+
+            // Recoil kickback spring along local +Z
+            if (turret.ModelRoot is not null)
+            {
+                if (turret.RecoilOffset > 0.001f)
+                {
+                    turret.RecoilOffset = Mathf.Lerp(turret.RecoilOffset, 0f, dt * 11f);
+                    turret.ModelRoot.Position = new Vector3(0f, 0f, turret.RecoilOffset);
+                }
+                else
+                {
+                    turret.ModelRoot.Position = Vector3.Zero;
+                }
+
+                // Ambient living motion on Wind Tower & Disc Thrower
+                TurretKind k = turret.Instance.Spec.Kind;
+                if (k == TurretKind.WindTower)
+                {
+                    turret.SpinAngle += dt * 0.45f * turret.Instance.EffectiveTickScale;
+                    turret.ModelRoot.Rotation = new Vector3(0f, Mathf.Sin(turret.SpinAngle) * 0.22f, 0f);
+                }
+                else if (k == TurretKind.DiscThrower)
+                {
+                    turret.SpinAngle += dt * 1.4f * turret.Instance.EffectiveTickScale;
+                    turret.ModelRoot.Rotation = new Vector3(0f, Mathf.Sin(turret.SpinAngle) * 0.14f, 0f);
+                }
+            }
+
+            // Floating world-space HP bar (shown only when damaged)
+            if (turret.HpBarRoot is not null && turret.HpFillMesh is not null && turret.HpFillMat is not null)
+            {
+                float ratio = Mathf.Clamp(turret.Instance.CurrentHp / MathF.Max(1f, turret.Instance.MaxHp), 0f, 1f);
+                bool showBar = ratio < 0.995f;
+                turret.HpBarRoot.Visible = showBar;
+                if (showBar)
+                {
+                    turret.HpBarRoot.LookAt(camPos, Vector3.Up);
+                    turret.HpFillMesh.Scale = new Vector3(MathF.Max(0.02f, ratio), 1f, 1f);
+                    turret.HpFillMesh.Position = new Vector3((ratio - 1f) * 0.31f, 0f, 0.006f);
+                    Color hpCol = ratio > 0.55f
+                        ? new Color(0.28f, 0.90f, 0.42f)
+                        : ratio > 0.28f
+                            ? new Color(0.96f, 0.76f, 0.20f)
+                            : new Color(0.96f, 0.28f, 0.22f);
+                    turret.HpFillMat.AlbedoColor = hpCol;
+                    turret.HpFillMat.Emission = hpCol;
+                }
+            }
+        }
+    }
+
     private void UpdateWhirligigsAndBalloons(float dt)
     {
         foreach (FlyingWhirligig w in _whirligigs)
@@ -1359,7 +1641,15 @@ public partial class GameWorld : Node3D
                 1.15f + Mathf.Sin(_visualTime * 2.5f + w.OrbitAngle) * 0.14f,
                 Mathf.Sin(w.OrbitAngle) * w.OrbitRadius);
             w.Node.Position = pos;
-            w.Node.Rotation = new Vector3(0.08f, -w.OrbitAngle, 0.12f);
+            w.Node.Rotation = new Vector3(0.08f, -w.OrbitAngle, 0.14f);
+            if (w.RotorBlades is not null)
+            {
+                w.RotorBlades.RotateY(dt * 24.0f);
+            }
+            if (w.RotorHub is not null)
+            {
+                w.RotorHub.RotateY(dt * 24.0f);
+            }
         }
 
         for (int i = 0; i < _balloons.Count; i++)
@@ -1369,6 +1659,103 @@ public partial class GameWorld : Node3D
             _balloons[i].Position = p;
             _balloons[i].Rotation = new Vector3(0f, Mathf.Sin(_visualTime * 0.35f + i) * 0.18f, 0f);
         }
+    }
+
+    private void UpdateProjectiles(float dt)
+    {
+        for (int i = _projectiles.Count - 1; i >= 0; i--)
+        {
+            ActiveProjectile proj = _projectiles[i];
+            proj.Elapsed += dt;
+            float t = Mathf.Clamp(proj.Elapsed / proj.Duration, 0f, 1f);
+            Vector3 pos = proj.StartPos.Lerp(proj.EndPos, t);
+            pos.Y += Mathf.Sin(t * Mathf.Pi) * proj.ArcHeight;
+            proj.Node.Position = pos;
+            if (proj.SpinSpeed > 0f)
+            {
+                proj.Node.RotateY(proj.SpinSpeed * dt);
+            }
+
+            if (t >= 1f)
+            {
+                if (_effectsRoot is not null)
+                {
+                    StormVfxController.SpawnImpactSparks(_effectsRoot, proj.EndPos, proj.ImpactColor);
+                }
+                proj.Node.QueueFree();
+                _projectiles.RemoveAt(i);
+            }
+        }
+    }
+
+    private void UpdateMinimapPings(float dt)
+    {
+        for (int i = _minimapPings.Count - 1; i >= 0; i--)
+        {
+            _minimapPings[i].Remaining -= dt;
+            if (_minimapPings[i].Remaining <= 0f)
+            {
+                _minimapPings.RemoveAt(i);
+            }
+        }
+
+        _minimapAccumulator += dt;
+        if (_minimapAccumulator >= 0.10f)
+        {
+            _minimapAccumulator = 0f;
+            PushMinimapSnapshot();
+        }
+    }
+
+    private void AddMinimapPing(GridCoord coord, Color color, float duration = 1.4f)
+    {
+        if (_minimapPings.Count >= 16)
+        {
+            _minimapPings.RemoveAt(0);
+        }
+        _minimapPings.Add(new MinimapPingState
+        {
+            GridPos = new Vector2(coord.X, coord.Y),
+            Color = color,
+            Duration = duration,
+            Remaining = duration,
+        });
+    }
+
+    private void PushMinimapSnapshot()
+    {
+        if (_ui is null)
+        {
+            return;
+        }
+
+        List<MinimapTileEntry> tiles = new(_grid.Tiles.Count);
+        foreach (KeyValuePair<GridCoord, GridTile> pair in _grid.Tiles)
+        {
+            tiles.Add(new MinimapTileEntry(pair.Key, pair.Value.Kind, pair.Value.OwnerId, pair.Value.Geyser));
+        }
+
+        List<MinimapUnitEntry> units = new(_units.Count);
+        foreach (UnitVisualState u in _units)
+        {
+            int owner = u.Harvester?.OwnerId ?? u.Priest?.OwnerId ?? 0;
+            bool isPriest = u.Priest is not null;
+            bool isStunned = u.Priest is { State: PriestState.Stunned or PriestState.Carried or PriestState.OnAltar };
+            units.Add(new MinimapUnitEntry(new Vector2(u.Node.Position.X, u.Node.Position.Z), owner, isPriest, isStunned));
+        }
+
+        List<MinimapPingEntry> pings = new(_minimapPings.Count);
+        foreach (MinimapPingState p in _minimapPings)
+        {
+            pings.Add(new MinimapPingEntry(p.GridPos, p.Color, Mathf.Clamp(p.Remaining / p.Duration, 0f, 1f)));
+        }
+
+        _ui.UpdateMinimap(new MinimapSnapshot(
+            Tiles: tiles,
+            Units: units,
+            Pings: pings,
+            CameraGridCenter: new Vector2(_cameraTarget.X, _cameraTarget.Z),
+            CameraZoomRadius: Mathf.Clamp(_cameraDistance * 0.25f, 2.0f, 7.5f)));
     }
 
     private void UpdateLightningArcs(float dt)
@@ -1419,6 +1806,10 @@ public partial class GameWorld : Node3D
 
             case Key.F4:
                 CenterCameraOnTemple();
+                break;
+
+            case Key.E:
+                TryRepairBridgeAtHover();
                 break;
 
             case Key.R:
@@ -1508,6 +1899,7 @@ public partial class GameWorld : Node3D
                 }
             }
             _bridgeHand.ConsumeSelectedAndDraw();
+            _matchStats.BridgesPlaced += result.Cells.Count;
             SyncAStarFromGrid();
             _audio?.PlaySfx("sfx_bridge_place", volumeDbOffset: -1.5f);
             RecordTutorialEvent(TutorialEvent.BridgePlaced);
@@ -1518,6 +1910,25 @@ public partial class GameWorld : Node3D
         }
 
         UpdateGhostPreview();
+        PushHudSnapshot();
+    }
+
+    private void TryRepairBridgeAtHover()
+    {
+        if (CombatSystem.TryRepairBridge(_grid, _bridgeHp, _hoverAnchor, PlayerOwnerId, _economy, cost: BridgeRepairCost, healAmount: 30f))
+        {
+            if (_effectsRoot is not null)
+            {
+                StormVfxController.SpawnImpactSparks(_effectsRoot, new Vector3(_hoverAnchor.X, 0.35f, _hoverAnchor.Y), new Color(1.0f, 0.88f, 0.35f));
+            }
+            _audio?.PlaySfx("sfx_bridge_place", volumeDbOffset: -2f);
+            _statusMessage = $"Repaired bridge at {_hoverAnchor} (-{BridgeRepairCost} SP)";
+        }
+        else
+        {
+            _statusMessage = "Hover a damaged friendly bridge to repair (10 SP)";
+            _audio?.PlaySfx("sfx_bridge_invalid", volumeDbOffset: -4f);
+        }
         PushHudSnapshot();
     }
 
@@ -1544,6 +1955,7 @@ public partial class GameWorld : Node3D
         if (result.IsValid)
         {
             SpawnTurretVisual(_hoverAnchor, PlayerOwnerId, CurrentTurretKind);
+            _matchStats.TurretsBuilt++;
             _audio?.PlaySfx("sfx_build_turret", volumeDbOffset: -1.5f);
             RecordTutorialEvent(TutorialEvent.TurretBuilt);
             if (CurrentTurretKind == TurretKind.Altar)
@@ -1574,16 +1986,58 @@ public partial class GameWorld : Node3D
             Position = new Vector3(coord.X, 0f, coord.Y),
         };
 
+        Node3D? modelRoot = null;
         if (_turretScenes.TryGetValue(kind, out PackedScene? scene) && scene?.Instantiate() is Node3D model)
         {
             ApplyNetStormMaterials(model, kind);
             holder.AddChild(model);
+            modelRoot = model;
         }
 
         AddFactionBaseRing(holder, ownerId, radius: 0.44f);
 
+        // Floating world-space HP bar (hidden until damaged)
+        Node3D hpBarRoot = new() { Name = "HpBar", Position = new Vector3(0f, 1.55f, 0f), Visible = false };
+        StandardMaterial3D hpBgMat = new()
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = new Color(0.08f, 0.10f, 0.14f, 0.90f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        };
+        hpBarRoot.AddChild(new MeshInstance3D
+        {
+            Mesh = new QuadMesh { Size = new Vector2(0.68f, 0.10f) },
+            MaterialOverride = hpBgMat,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+        StandardMaterial3D hpFillMat = new()
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = new Color(0.28f, 0.90f, 0.42f),
+            EmissionEnabled = true,
+            Emission = new Color(0.28f, 0.90f, 0.42f),
+            EmissionEnergyMultiplier = 1.2f,
+        };
+        MeshInstance3D hpFillMesh = new()
+        {
+            Mesh = new QuadMesh { Size = new Vector2(0.62f, 0.06f) },
+            MaterialOverride = hpFillMat,
+            Position = new Vector3(0f, 0f, 0.006f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        hpBarRoot.AddChild(hpFillMesh);
+        holder.AddChild(hpBarRoot);
+
         _turretsRoot.AddChild(holder);
-        _turrets.Add(new TurretVisualState { Instance = instance, Node = holder });
+        _turrets.Add(new TurretVisualState
+        {
+            Instance = instance,
+            Node = holder,
+            ModelRoot = modelRoot,
+            HpBarRoot = hpBarRoot,
+            HpFillMesh = hpFillMesh,
+            HpFillMat = hpFillMat,
+        });
 
         // Spawn hovering Whirligig around every Whirlibase
         if (kind == TurretKind.Whirlibase && _whirligigScene?.Instantiate() is Node3D wModel && _skyPropsRoot is not null)
@@ -1597,24 +2051,34 @@ public partial class GameWorld : Node3D
                 OwnerId = ownerId,
                 OrbitAngle = instance.Id * 1.1f,
                 OrbitRadius = 1.35f,
+                RotorBlades = wModel.FindChild("WhirligigRotorBlades", recursive: true, owned: false) as Node3D,
+                RotorHub = wModel.FindChild("WhirligigRotorHub", recursive: true, owned: false) as Node3D,
             });
         }
     }
 
+    private int CountOwnedWorkshops(int ownerId) =>
+        _turrets.Count(t => !t.Instance.IsDestroyed && t.Instance.OwnerId == ownerId && t.Instance.Spec.Kind == TurretKind.SunWorkshop);
+
     private void SpawnPlayerGolem()
     {
-        if (!_economy.TrySpend(PlayerOwnerId, GolemCost))
+        int workshops = CountOwnedWorkshops(PlayerOwnerId);
+        int golemCost = TurretCatalog.GetGolemCost(workshops);
+        if (!_economy.TrySpend(PlayerOwnerId, golemCost))
         {
-            _statusMessage = $"Need {GolemCost} SP to summon a Golem";
+            _statusMessage = $"Need {golemCost} SP to summon a Golem";
             PushHudSnapshot();
             return;
         }
 
         GridCoord spawn = FindFirstTile(t => t.Kind == TileKind.Temple && t.OwnerId == PlayerOwnerId) ?? new GridCoord(-4, 0);
         SpawnGolem(PlayerOwnerId, spawn, bobPhase: _visualTime);
+        _matchStats.GolemsSummoned++;
         _audio?.PlaySfx("sfx_build_turret", volumeDbOffset: -2f);
         RecordTutorialEvent(TutorialEvent.GolemSummoned);
-        _statusMessage = "Summoned stone Golem!";
+        _statusMessage = workshops > 0
+            ? $"Summoned stone Golem! (-{golemCost} SP, Workshop discount)"
+            : $"Summoned stone Golem! (-{golemCost} SP)";
         PushHudSnapshot();
     }
 
@@ -1635,6 +2099,7 @@ public partial class GameWorld : Node3D
             holder.AddChild(model);
         }
         AddFactionBaseRing(holder, ownerId, radius: 0.34f);
+        AddContactShadow(holder, radius: 0.28f);
         _unitsRoot.AddChild(holder);
 
         _units.Add(new UnitVisualState
@@ -1658,6 +2123,7 @@ public partial class GameWorld : Node3D
             holder.AddChild(model);
         }
         AddFactionBaseRing(holder, ownerId, radius: 0.30f);
+        AddContactShadow(holder, radius: 0.22f);
         _unitsRoot?.AddChild(holder);
 
         UnitVisualState state = new()
@@ -1808,6 +2274,141 @@ public partial class GameWorld : Node3D
             unit.Waypoints.Add(new Vector3(path[i].X, 0f, path[i].Y));
         }
     }
+
+    private static void AddContactShadow(Node3D holder, float radius)
+    {
+        holder.AddChild(new MeshInstance3D
+        {
+            Name = "ContactShadow",
+            Mesh = new CylinderMesh
+            {
+                TopRadius = radius,
+                BottomRadius = radius,
+                Height = 0.012f,
+                RadialSegments = 16,
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = new Color(0.02f, 0.04f, 0.03f, 0.38f),
+            },
+            Position = new Vector3(0f, 0.008f, 0f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
+    }
+
+    private void SpawnWeaponEffect(GridCoord from, GridCoord to, TurretKind kind, int ownerId)
+    {
+        if (_effectsRoot is null)
+        {
+            return;
+        }
+
+        Vector3 start = new(from.X, 0.72f, from.Y);
+        Vector3 end = new(to.X, 0.48f, to.Y);
+
+        switch (kind)
+        {
+            case TurretKind.DiscThrower:
+            {
+                Color gold = new(1.0f, 0.82f, 0.22f);
+                MeshInstance3D disc = new()
+                {
+                    Mesh = new CylinderMesh { TopRadius = 0.22f, BottomRadius = 0.22f, Height = 0.045f, RadialSegments = 12 },
+                    MaterialOverride = MakeGlowMat(gold, 2.8f),
+                    Position = start,
+                };
+                _effectsRoot.AddChild(disc);
+                _projectiles.Add(new ActiveProjectile { Node = disc, StartPos = start, EndPos = end, ArcHeight = 0.42f, Duration = 0.28f, SpinSpeed = 18f, ImpactColor = gold, Kind = kind });
+                StormVfxController.SpawnMuzzleFlash(_effectsRoot, start, gold);
+                return;
+            }
+            case TurretKind.Crossbow:
+            {
+                Color cyan = new(0.32f, 0.94f, 1.0f);
+                Node3D bolt = new() { Position = start };
+                bolt.LookAtFromPosition(start, end, Vector3.Up);
+                bolt.AddChild(new MeshInstance3D
+                {
+                    Mesh = new BoxMesh { Size = new Vector3(0.05f, 0.05f, 0.42f) },
+                    MaterialOverride = MakeGlowMat(cyan, 2.6f),
+                });
+                _effectsRoot.AddChild(bolt);
+                _projectiles.Add(new ActiveProjectile { Node = bolt, StartPos = start, EndPos = end, ArcHeight = 0.16f, Duration = 0.20f, SpinSpeed = 0f, ImpactColor = cyan, Kind = kind });
+                return;
+            }
+            case TurretKind.RainTower:
+            {
+                Color frost = new(0.45f, 0.88f, 1.0f);
+                Node3D cluster = new() { Position = start };
+                for (int i = 0; i < 3; i++)
+                {
+                    float ox = (i - 1) * 0.14f;
+                    cluster.AddChild(new MeshInstance3D
+                    {
+                        Mesh = new PrismMesh { Size = new Vector3(0.11f, 0.24f, 0.11f) },
+                        MaterialOverride = MakeGlowMat(frost, 2.5f),
+                        Position = new Vector3(ox, (i == 1 ? 0.08f : -0.02f), 0f),
+                        RotationDegrees = new Vector3(90f, 0f, i * 25f),
+                    });
+                }
+                _effectsRoot.AddChild(cluster);
+                _projectiles.Add(new ActiveProjectile { Node = cluster, StartPos = start, EndPos = end, ArcHeight = 0.55f, Duration = 0.30f, SpinSpeed = 10f, ImpactColor = frost, Kind = kind });
+                StormVfxController.SpawnMuzzleFlash(_effectsRoot, start, frost);
+                return;
+            }
+            case TurretKind.WindTower:
+            {
+                Color wind = new(0.42f, 1.0f, 0.82f);
+                MeshInstance3D ring = new()
+                {
+                    Mesh = new TorusMesh { InnerRadius = 0.14f, OuterRadius = 0.22f, Rings = 16, RingSegments = 8 },
+                    MaterialOverride = MakeGlowMat(wind, 2.4f),
+                    Position = start,
+                };
+                _effectsRoot.AddChild(ring);
+                _projectiles.Add(new ActiveProjectile { Node = ring, StartPos = start, EndPos = end, ArcHeight = 0.22f, Duration = 0.26f, SpinSpeed = 12f, ImpactColor = wind, Kind = kind });
+                return;
+            }
+            case TurretKind.Whirlibase:
+            {
+                FlyingWhirligig? w = _whirligigs.FirstOrDefault(x => x.OwnerId == ownerId);
+                Vector3 bombStart = w?.Node.Position ?? (start + new Vector3(0f, 0.85f, 0f));
+                Color amber = new(1.0f, 0.72f, 0.26f);
+                MeshInstance3D orb = new()
+                {
+                    Mesh = new SphereMesh { Radius = 0.13f, Height = 0.26f, RadialSegments = 10, Rings = 6 },
+                    MaterialOverride = MakeGlowMat(amber, 2.8f),
+                    Position = bombStart,
+                };
+                _effectsRoot.AddChild(orb);
+                _projectiles.Add(new ActiveProjectile { Node = orb, StartPos = bombStart, EndPos = end, ArcHeight = 0.20f, Duration = 0.34f, SpinSpeed = 8f, ImpactColor = amber, Kind = kind });
+                return;
+            }
+            default:
+            {
+                // Cannon, ThunderCannon, SunTower: instant crackling energy arc + muzzle flash
+                Color flashCol = kind == TurretKind.SunTower
+                    ? new Color(1.0f, 0.84f, 0.26f)
+                    : kind == TurretKind.ThunderCannon
+                        ? new Color(0.75f, 0.45f, 1.0f)
+                        : new Color(0.42f, 0.92f, 1.0f);
+                StormVfxController.SpawnMuzzleFlash(_effectsRoot, start, flashCol);
+                SpawnLightningArc(from, to, kind);
+                return;
+            }
+        }
+    }
+
+    private static StandardMaterial3D MakeGlowMat(Color color, float energy) => new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        AlbedoColor = color,
+        EmissionEnabled = true,
+        Emission = color,
+        EmissionEnergyMultiplier = energy,
+    };
 
     private void SpawnLightningArc(GridCoord from, GridCoord to, TurretKind kind)
     {
@@ -2296,7 +2897,8 @@ public partial class GameWorld : Node3D
         }
 
         int activeGeysers = _grid.Tiles.Values.Count(t => t.Kind == TileKind.Geyser && t.Geyser == GeyserState.Active && t.OwnerId == PlayerOwnerId);
-        float income = activeGeysers * _economy.PowerPerGeyserPerSecond;
+        int ownedWorkshops = CountOwnedWorkshops(PlayerOwnerId);
+        float income = activeGeysers * _economy.PowerPerGeyserPerSecond + ownedWorkshops * TurretCatalog.WorkshopPowerPerSecond;
 
         string activeLabel;
         string anchorStatus;

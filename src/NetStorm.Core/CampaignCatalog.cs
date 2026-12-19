@@ -31,6 +31,12 @@ public sealed record CampaignMission(
     int TargetStormPowerGoal,
     Func<CampaignMapSetup> BuildMap);
 
+public sealed record RivalDialogue(
+    string PriestName,
+    string Title,
+    string Taunt,
+    string DefeatLine);
+
 public static class CampaignCatalog
 {
     private static readonly IReadOnlyList<CampaignMission> Missions = BuildMissions();
@@ -39,6 +45,75 @@ public static class CampaignCatalog
 
     public static CampaignMission? GetById(int id) =>
         Missions.FirstOrDefault(m => m.Id == id);
+
+    public static RivalDialogue GetRivalDialogue(int missionId) => missionId switch
+    {
+        1 => new RivalDialogue(
+            "Acolyte Vaelen",
+            "Initiate of the Nimbus",
+            "Show me you can weave sky-bridges across the abyss before the storm claims your island.",
+            "Well bridged, initiate—every dormant geyser answers your call."),
+        2 => new RivalDialogue(
+            "Brother Corvus",
+            "Keeper of the Ember Altar",
+            "My cannon guards this sky-reef. Let us see if your Golems can reach my High Priest!",
+            "The five runes ignite—your mastery of the Altar is proven."),
+        3 => new RivalDialogue(
+            "High Priestess Sela",
+            "Raider of the Outer Reaches",
+            "These central geysers belong to my Fury! You will never hold your bridges against our raids.",
+            "My sky-bridges shatter... take the Crossbow schematic and know the war has truly begun."),
+        4 => new RivalDialogue(
+            "Master Kaelen",
+            "The Master of Whirligigs",
+            "My Whirligigs laugh at your ground bridges! From high above the clouds, no anchor is safe.",
+            "You brought down the sky-ships and severed my span—the Whirlibase is yours."),
+        5 => new RivalDialogue(
+            "High Priest Toren",
+            "Sun-Sworn Vanguard",
+            "Stand fast if you dare! The Sun's burning lances will reduce your bastion to drifting ash.",
+            "Your counter-bridges held the twin-isle span... the SunTower answers your Temple now."),
+        6 => new RivalDialogue(
+            "Arch-Priestess Lyra",
+            "Warden of the Rain Blockade",
+            "Storm and deluge shield my archipelago. You cannot outlast the living waters of Rain!",
+            "The blockade breaks! Take the RainTower—may its healing mists serve you better than me."),
+        7 => new RivalDialogue(
+            "High Priest Zephyrus",
+            "Lord of the Narrow Gale",
+            "Every sky-lane is choked with Wind sentries. Step onto the span and be torn into the Abyss!",
+            "You threaded the gale and broke the noose... the WindTower bends to your will."),
+        8 => new RivalDialogue(
+            "High Priestess Maren",
+            "Mistress of the Twin Deluge",
+            "Two Rain Towers mend our citadel faster than your cannons can scar it. Despair!",
+            "Even the twin torrents could not withstand your focused fire... I yield to the storm."),
+        9 => new RivalDialogue(
+            "War-Priest Dravos",
+            "Commander of the Three Fronts",
+            "Three islands ring your feeble rock! Watch which bridge collapses first under the siege!",
+            "How did you sever every approach at once?! The ring is broken..."),
+        10 => new RivalDialogue(
+            "High Priest Solarius",
+            "Shield-Bearer of the Citadel",
+            "Behind our SunBlocker walls, no bolt or beam can touch us. Beat your fists against light itself!",
+            "You flanked the SunBlockers and shattered the wall—claim the ThunderCannon if you dare."),
+        11 => new RivalDialogue(
+            "High Priest Vorak",
+            "Marshal of the Deep Abyss",
+            "You trespass deep within Nimbian airspace! Every floating reef here is rigged for your ruin.",
+            "Island by island, you conquered our sky... nothing stands between you and the Citadel."),
+        12 => new RivalDialogue(
+            "Supreme High Priest Malakor",
+            "Voice of the Eternal Tempest",
+            "The Furys chose me to rule Nimbus! Guard your pathetic SunBlocker—my ThunderCannons will unmake your sky!",
+            "The five runes claim the throne... Nimbus is united at last under one High Priest."),
+        _ => new RivalDialogue(
+            "Rival High Priest",
+            "Challenger of the Archipelago",
+            "May the Furys judge our bridges and turrets—claim these geysers if you have the Storm Power!",
+            "Your bridges outlasted the tempest. Victory over the archipelago is yours!"),
+    };
 
     public static CampaignMission? GetNext(int currentId)
     {

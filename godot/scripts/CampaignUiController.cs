@@ -83,6 +83,7 @@ public partial class CampaignUiController : CanvasLayer
     public event Action? CampaignMapClosed;
     public event Action? RetryMissionRequested;
     public event Action? NextMissionRequested;
+    public event Action<Vector2>? MinimapCameraJumpRequested;
 
     public bool IsCampaignMapOpen => _campaignBackdrop?.Visible ?? false;
     public HashSet<int> CompletedMissionIds { get; } = [];
@@ -119,6 +120,7 @@ public partial class CampaignUiController : CanvasLayer
     private Control? _rootControl;
     private PanelContainer? _topMissionBar;
     private PanelContainer? _bottomDock;
+    private MinimapControl? _minimap;
 
     // Top bar controls
     private Label? _missionTitleLabel;
@@ -152,6 +154,16 @@ public partial class CampaignUiController : CanvasLayer
     private Label? _outcomeTitleLabel;
     private Label? _outcomeMissionLabel;
     private Label? _outcomeBodyLabel;
+    private Label? _outcomeRivalQuoteLabel;
+    private PanelContainer? _outcomeStatsPanel;
+    private Label? _statDurationValue;
+    private Label? _statHarvestedValue;
+    private Label? _statBridgesValue;
+    private Label? _statTurretsValue;
+    private Label? _statCascadesValue;
+    private Label? _statBlockersValue;
+    private Label? _statGolemsValue;
+    private Label? _statPriestsValue;
     private PanelContainer? _outcomeUnlockPanel;
     private Label? _outcomeUnlockLabel;
     private Button? _nextMissionButton;
@@ -208,6 +220,17 @@ public partial class CampaignUiController : CanvasLayer
         UpdateBottomDock(snapshot);
     }
 
+    public void UpdateMinimap(MinimapSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (!_initialized)
+        {
+            Initialize();
+        }
+
+        _minimap?.UpdateSnapshot(snapshot);
+    }
+
     public void SetHudVisible(bool visible)
     {
         if (_topMissionBar is not null)
@@ -217,6 +240,10 @@ public partial class CampaignUiController : CanvasLayer
         if (_bottomDock is not null)
         {
             _bottomDock.Visible = visible;
+        }
+        if (_minimap is not null)
+        {
+            _minimap.Visible = visible;
         }
     }
 
@@ -249,7 +276,7 @@ public partial class CampaignUiController : CanvasLayer
         }
     }
 
-    public void ShowVictory(CampaignMission mission)
+    public void ShowVictory(CampaignMission mission, MatchStats? stats = null)
     {
         ArgumentNullException.ThrowIfNull(mission);
         if (!_initialized)
@@ -283,6 +310,22 @@ public partial class CampaignUiController : CanvasLayer
 
         _outcomeBodyLabel.Text = completionNote;
 
+        if (_outcomeRivalQuoteLabel is not null)
+        {
+            RivalDialogue dialogue = CampaignCatalog.GetRivalDialogue(mission.Id);
+            if (!string.IsNullOrWhiteSpace(dialogue.DefeatLine))
+            {
+                _outcomeRivalQuoteLabel.Visible = true;
+                _outcomeRivalQuoteLabel.Text = $"\"{dialogue.DefeatLine}\" — {dialogue.PriestName}";
+            }
+            else
+            {
+                _outcomeRivalQuoteLabel.Visible = false;
+            }
+        }
+
+        ApplyOutcomeMatchStats(stats);
+
         if (mission.UnlockReward is { } reward)
         {
             TurretSpec spec = TurretCatalog.GetSpec(reward);
@@ -299,7 +342,7 @@ public partial class CampaignUiController : CanvasLayer
         _outcomeBackdrop.Visible = true;
     }
 
-    public void ShowDefeat(CampaignMission mission, string reason)
+    public void ShowDefeat(CampaignMission mission, string reason, MatchStats? stats = null)
     {
         ArgumentNullException.ThrowIfNull(mission);
         if (!_initialized)
@@ -324,6 +367,13 @@ public partial class CampaignUiController : CanvasLayer
         _outcomeBodyLabel.Text = string.IsNullOrWhiteSpace(reason)
             ? "Your High Priest or vital bastion was lost to the storm."
             : reason;
+
+        if (_outcomeRivalQuoteLabel is not null)
+        {
+            _outcomeRivalQuoteLabel.Visible = false;
+        }
+
+        ApplyOutcomeMatchStats(stats);
 
         _outcomeUnlockPanel.Visible = false;
         _nextMissionButton.Visible = false;
@@ -386,8 +436,27 @@ public partial class CampaignUiController : CanvasLayer
 
         BuildTopMissionBar(_rootControl);
         BuildBottomBuildDock(_rootControl);
+        BuildMinimap(_rootControl);
         BuildCampaignMapModal(_rootControl);
         BuildOutcomeModal(_rootControl);
+    }
+
+    private void BuildMinimap(Control parent)
+    {
+        _minimap = new MinimapControl
+        {
+            Name = "TacticalMinimap",
+            AnchorLeft = 1f,
+            AnchorRight = 1f,
+            AnchorTop = 1f,
+            AnchorBottom = 1f,
+            OffsetLeft = -232f,
+            OffsetRight = -16f,
+            OffsetTop = -278f,
+            OffsetBottom = -104f,
+        };
+        _minimap.CameraJumpRequested += gridPos => MinimapCameraJumpRequested?.Invoke(gridPos);
+        parent.AddChild(_minimap);
     }
 
     private void BuildTopMissionBar(Control parent)
@@ -955,24 +1024,21 @@ public partial class CampaignUiController : CanvasLayer
         _outcomeBackdrop.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         parent.AddChild(_outcomeBackdrop);
 
+        CenterContainer center = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        _outcomeBackdrop.AddChild(center);
+
         _outcomePanel = new PanelContainer
         {
             Name = "OutcomeModal",
+            CustomMinimumSize = new Vector2(600f, 0f),
             MouseFilter = Control.MouseFilterEnum.Stop,
-            AnchorLeft = 0.5f,
-            AnchorRight = 0.5f,
-            AnchorTop = 0.5f,
-            AnchorBottom = 0.5f,
-            OffsetLeft = -280f,
-            OffsetRight = 280f,
-            OffsetTop = -175f,
-            OffsetBottom = 175f,
         };
         _outcomePanel.AddThemeStyleboxOverride("panel", _modalPanelStyle);
-        _outcomeBackdrop.AddChild(_outcomePanel);
+        center.AddChild(_outcomePanel);
 
         VBoxContainer vbox = new() { Alignment = BoxContainer.AlignmentMode.Center };
-        vbox.AddThemeConstantOverride("separation", 12);
+        vbox.AddThemeConstantOverride("separation", 10);
         _outcomePanel.AddChild(vbox);
 
         _outcomeTitleLabel = new Label
@@ -1000,10 +1066,66 @@ public partial class CampaignUiController : CanvasLayer
             Text = "",
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             HorizontalAlignment = HorizontalAlignment.Center,
+            CustomMinimumSize = new Vector2(540f, 0f),
         };
         _outcomeBodyLabel.AddThemeFontSizeOverride("font_size", 13);
         _outcomeBodyLabel.AddThemeColorOverride("font_color", SoftSilver);
         vbox.AddChild(_outcomeBodyLabel);
+
+        _outcomeRivalQuoteLabel = new Label
+        {
+            Text = "",
+            Visible = false,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            CustomMinimumSize = new Vector2(520f, 0f),
+        };
+        _outcomeRivalQuoteLabel.AddThemeFontSizeOverride("font_size", 12);
+        _outcomeRivalQuoteLabel.AddThemeColorOverride("font_color", Color.FromHtml("#F5E2B8"));
+        if (CreateItalicFont(_outcomeRivalQuoteLabel) is FontVariation italicFont)
+        {
+            _outcomeRivalQuoteLabel.AddThemeFontOverride("font", italicFont);
+        }
+        vbox.AddChild(_outcomeRivalQuoteLabel);
+
+        _outcomeStatsPanel = new PanelContainer
+        {
+            Visible = false,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        _outcomeStatsPanel.AddThemeStyleboxOverride("panel", CreatePanelStyle(InnerCardBg, MutedBronze, 1, 8, 14, 10));
+        vbox.AddChild(_outcomeStatsPanel);
+
+        VBoxContainer statsVBox = new();
+        statsVBox.AddThemeConstantOverride("separation", 6);
+        _outcomeStatsPanel.AddChild(statsVBox);
+
+        Label statsHeader = new()
+        {
+            Text = "BATTLE STATISTICS",
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        statsHeader.AddThemeFontSizeOverride("font_size", 11);
+        statsHeader.AddThemeColorOverride("font_color", GoldAccent);
+        statsVBox.AddChild(statsHeader);
+
+        GridContainer statsGrid = new()
+        {
+            Columns = 2,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        statsGrid.AddThemeConstantOverride("h_separation", 20);
+        statsGrid.AddThemeConstantOverride("v_separation", 4);
+        statsVBox.AddChild(statsGrid);
+
+        _statDurationValue = CreateStatCell(statsGrid, "Duration");
+        _statHarvestedValue = CreateStatCell(statsGrid, "Storm Harvested");
+        _statBridgesValue = CreateStatCell(statsGrid, "Bridges Placed / Severed");
+        _statTurretsValue = CreateStatCell(statsGrid, "Turrets Built / Destroyed");
+        _statCascadesValue = CreateStatCell(statsGrid, "Cascades Collapsed");
+        _statBlockersValue = CreateStatCell(statsGrid, "Sun Blocker Deflections");
+        _statGolemsValue = CreateStatCell(statsGrid, "Golems Summoned");
+        _statPriestsValue = CreateStatCell(statsGrid, "Priests Sacrificed");
 
         _outcomeUnlockPanel = new PanelContainer
         {
@@ -1049,6 +1171,85 @@ public partial class CampaignUiController : CanvasLayer
             SetCampaignMapVisible(true);
         };
         btnRow.AddChild(mapBtn);
+    }
+
+    private void ApplyOutcomeMatchStats(MatchStats? stats)
+    {
+        if (_outcomeStatsPanel is null)
+        {
+            return;
+        }
+
+        if (stats is null)
+        {
+            _outcomeStatsPanel.Visible = false;
+            return;
+        }
+
+        _outcomeStatsPanel.Visible = true;
+        TimeSpan duration = TimeSpan.FromSeconds(Math.Max(0f, stats.ElapsedSeconds));
+        int totalMinutes = (int)duration.TotalMinutes;
+
+        if (_statDurationValue is not null)
+            _statDurationValue.Text = $"{totalMinutes:D2}:{duration.Seconds:D2}";
+        if (_statHarvestedValue is not null)
+            _statHarvestedValue.Text = $"{Mathf.RoundToInt(stats.StormPowerHarvested)} SP";
+        if (_statBridgesValue is not null)
+            _statBridgesValue.Text = $"{stats.BridgesPlaced} / {stats.BridgesSevered}";
+        if (_statTurretsValue is not null)
+            _statTurretsValue.Text = $"{stats.TurretsBuilt} / {stats.TurretsDestroyed}";
+        if (_statCascadesValue is not null)
+            _statCascadesValue.Text = stats.CascadesCollapsed.ToString();
+        if (_statBlockersValue is not null)
+            _statBlockersValue.Text = stats.ShotsBlockedBySunBlocker.ToString();
+        if (_statGolemsValue is not null)
+            _statGolemsValue.Text = stats.GolemsSummoned.ToString();
+        if (_statPriestsValue is not null)
+            _statPriestsValue.Text = stats.PriestsSacrificed.ToString();
+    }
+
+    private static Label CreateStatCell(GridContainer grid, string labelText)
+    {
+        HBoxContainer row = new()
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        row.AddThemeConstantOverride("separation", 8);
+        grid.AddChild(row);
+
+        Label nameLbl = new()
+        {
+            Text = labelText,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        nameLbl.AddThemeFontSizeOverride("font_size", 11);
+        nameLbl.AddThemeColorOverride("font_color", SoftSilver);
+        row.AddChild(nameLbl);
+
+        Label valueLbl = new()
+        {
+            Text = "0",
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        valueLbl.AddThemeFontSizeOverride("font_size", 12);
+        valueLbl.AddThemeColorOverride("font_color", StormCyan);
+        row.AddChild(valueLbl);
+
+        return valueLbl;
+    }
+
+    private static FontVariation? CreateItalicFont(Control control, float slant = -0.18f)
+    {
+        if (control.GetThemeDefaultFont() is not Font baseFont)
+        {
+            return null;
+        }
+
+        return new FontVariation
+        {
+            BaseFont = baseFont,
+            VariationTransform = new Transform2D(new Vector2(1f, 0f), new Vector2(slant, 1f), Vector2.Zero),
+        };
     }
 
     private void UpdateTopBar(HudSnapshot snapshot)
