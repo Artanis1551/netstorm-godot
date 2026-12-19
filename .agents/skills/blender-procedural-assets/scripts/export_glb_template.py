@@ -57,7 +57,8 @@ def build_island_tile_placeholder() -> bpy.types.Object:
     bpy.ops.object.mode_set(mode="OBJECT")
 
     mat = bpy.data.materials.new(name="Mat_IslandStone")
-    mat.use_nodes = True
+    if bpy.app.version < (5, 0, 0):
+        mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     if bsdf is not None:
         bsdf.inputs["Base Color"].default_value = (0.36, 0.38, 0.42, 1.0)
@@ -79,9 +80,8 @@ def report_mesh_stats(obj: bpy.types.Object) -> None:
 def render_preview(preview_path: Path) -> None:
     preview_path.parent.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in {
-        e.identifier for e in scene.render.bl_rna.properties["render_engine"].enum_items
-    } else "BLENDER_EEVEE"
+    engines = {e.identifier for e in scene.render.bl_rna.properties["engine"].enum_items}
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "BLENDER_EEVEE"
     scene.render.resolution_x = 512
     scene.render.resolution_y = 512
     scene.render.film_transparent = True

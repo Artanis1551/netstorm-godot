@@ -8,7 +8,28 @@ See [docs/technical-agentic-guide.md](docs/technical-agentic-guide.md) for the f
 
 ## Current Status
 
-Initial repository scaffold complete (docs, agent rules, workspace skills, MCP plugin, and environment check script). Game source code (`src/NetStorm.Core/`, `tests/`, `godot/`) and procedural asset scripts (`tools/blender/`) are ready to be bootstrapped once Godot 4.8 `.NET` and Blender are installed.
+Playable vertical foundation bootstrapped and verified:
+- **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid`, `BridgePiece` / `BridgePlacementValidator`, `StormEconomy`, and `TurretStateMachine`.
+- **`tests/NetStorm.Core.Tests/`**: 11 passing xUnit tests covering bridge math, placement validation, Storm Power economy ticks, and turret state transitions.
+- **`tools/blender/generate_starter_assets.py`**: Headless Blender 5.3.1 generator exporting `island_tile.glb` (36 tris), `bridge_tile.glb` (220 tris), and `geyser_pedestal.glb` (112 tris).
+- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with custom `.gdshader` effects (`cloud_abyss`, `storm_geyser`, `bridge_ghost`), `AStarGrid2D` syncing, interactive Tetris bridge placement, and Storm Power HUD.
+
+### Quick Start (Build, Test & Run)
+
+```bash
+# Build all C# projects and run simulation tests
+dotnet build NetStorm.sln
+dotnet test tests/NetStorm.Core.Tests/NetStorm.Core.Tests.csproj
+
+# Regenerate starter modular GLB assets via headless Blender
+blender --background --python tools/blender/generate_starter_assets.py
+
+# Import assets headlessly and launch Godot 4.8 .NET
+godot --headless --path godot --import --quit
+godot --path godot
+```
+
+**Controls:** `LMB` place bridge · `R` / `RMB` rotate 90° · `Tab` or `1`–`7` switch Tetris shape · `WASD`/Arrows pan · Mouse Wheel zoom.
 
 ---
 
@@ -66,10 +87,11 @@ netstorm-godot/
 │   └── plugins/
 │       ├── netstorm-mcp/               # Workspace MCP plugin (Godot & Blender servers)
 │       └── linux-computer-use/         # KDE Wayland computer-use MCP (kwin-mcp) & skill
-├── src/NetStorm.Core/                  # (Planned) Pure C# simulation library (net10.0)
-├── tests/NetStorm.Core.Tests/          # (Planned) Simulation unit tests (dotnet test)
-├── godot/                              # (Planned) Godot 4.8 .NET project & assets
-└── tools/blender/                      # (Planned) Headless bpy asset generator scripts
+├── NetStorm.sln                        # Solution tying Core, Tests & Godot projects
+├── src/NetStorm.Core/                  # Pure C# simulation library (net10.0, zero Godot refs)
+├── tests/NetStorm.Core.Tests/          # xUnit simulation test suite
+├── godot/                              # Godot 4.8 .NET project, scenes, scripts, shaders & .glb assets
+└── tools/blender/                      # Headless bpy procedural asset generator scripts
 ```
 
 ---
