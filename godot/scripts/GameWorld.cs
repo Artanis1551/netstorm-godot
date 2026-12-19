@@ -105,9 +105,10 @@ public partial class GameWorld : Node3D
     public override void _Ready()
     {
         LoadAssets();
-        SetupEnvironmentAndLighting();
+        StormVfxController.ConfigureRtxEnvironment(this);
         SetupCamera();
-        SetupCloudAbyss();
+        StormVfxController.CreateCloudAbyssLayers(this);
+        StormVfxController.CreateAmbientMistParticles(this);
         SetupAStar();
         SetupHud();
 
@@ -439,6 +440,10 @@ public partial class GameWorld : Node3D
                 UpdateHud();
                 break;
 
+            case Key.K:
+                TriggerSkirmishDemo();
+                break;
+
             case Key.R:
                 if (_mode == BuildMode.Bridge)
                 {
@@ -736,6 +741,83 @@ public partial class GameWorld : Node3D
 
         _effectsRoot.AddChild(arcNode);
         _lightningArcs.Add(new ActiveLightningArc { Node = arcNode, RemainingSeconds = 0.24f });
+        StormVfxController.SpawnImpactSparks(_effectsRoot, end, arcColor);
+    }
+
+    private void TriggerSkirmishDemo()
+    {
+        if (_economy.GetPower(PlayerOwnerId) < 400f)
+        {
+            _economy.AddPower(PlayerOwnerId, 400f);
+        }
+
+        // Place a 4-tile Line4 bridge span toward Player 2 if unoccupied
+        BridgePiece span = BridgePiece.Create(BridgeShapeKind.Line4);
+        BridgePlacementResult bridgeResult = BridgePlacementValidator.TryPlace(
+            _grid,
+            span,
+            new GridCoord(0, 0),
+            PlayerOwnerId,
+            _economy);
+
+        if (bridgeResult.IsValid)
+        {
+            foreach (GridCoord cell in bridgeResult.Cells)
+            {
+                if (_grid.TryGetTile(cell, out GridTile? tile) && tile is not null)
+                {
+                    SpawnTileVisual(cell, tile);
+                }
+            }
+            SyncAStarFromGrid();
+        }
+
+        PlaceTurretAt(new GridCoord(2, 0), TurretKind.SunTower);
+        PlaceTurretAt(new GridCoord(1, 0), TurretKind.Cannon);
+        PlaceTurretAt(new GridCoord(0, 0), TurretKind.RainTower);
+
+        CommandHighPriest(new GridCoord(-1, 0));
+        _statusMessage = "Skirmish demo active! Turrets engaging Player 2";
+        UpdateGhostPreview();
+        UpdateHud();
+    }
+
+    private void PlaceTurretAt(GridCoord coord, TurretKind kind)
+    {
+        if (_turretsRoot is null)
+        {
+            return;
+        }
+
+        GridCoord[] existingCoords = _turrets.Select(t => t.Instance.Coord).ToArray();
+        TurretPlacementResult result = TurretPlacementValidator.TryPlace(
+            _grid,
+            coord,
+            PlayerOwnerId,
+            kind,
+            existingCoords,
+            _economy);
+
+        if (!result.IsValid)
+        {
+            return;
+        }
+
+        TurretInstance instance = new(_nextTurretId++, PlayerOwnerId, coord, kind);
+        Node3D holder = new()
+        {
+            Name = $"Turret_{instance.Id}_{kind}",
+            Position = new Vector3(coord.X, 0f, coord.Y),
+        };
+
+        if (_turretScenes.TryGetValue(kind, out PackedScene? scene) && scene?.Instantiate() is Node3D model)
+        {
+            ApplyTurretMetalMaterial(model);
+            holder.AddChild(model);
+        }
+
+        _turretsRoot.AddChild(holder);
+        _turrets.Add(new TurretVisualState { Instance = instance, Node = holder });
     }
 
     private void LoadAssets()
@@ -764,38 +846,6 @@ public partial class GameWorld : Node3D
         _geyserBeamMaterial = new ShaderMaterial { Shader = beamShader };
 
         _lightningShader = ResourceLoader.Load<Shader>("res://assets/shaders/lightning_arc.gdshader");
-    }
-
-    private void SetupEnvironmentAndLighting()
-    {
-        ProceduralSkyMaterial skyMat = new()
-        {
-            SkyTopColor = new Color(0.08f, 0.16f, 0.30f),
-            SkyHorizonColor = new Color(0.38f, 0.56f, 0.74f),
-            GroundHorizonColor = new Color(0.28f, 0.44f, 0.62f),
-            GroundBottomColor = new Color(0.08f, 0.16f, 0.30f),
-        };
-
-        global::Godot.Environment env = new()
-        {
-            BackgroundMode = global::Godot.Environment.BGMode.Sky,
-            Sky = new Sky { SkyMaterial = skyMat },
-            AmbientLightSource = global::Godot.Environment.AmbientSource.Sky,
-            AmbientLightEnergy = 0.60f,
-            TonemapMode = global::Godot.Environment.ToneMapper.Filmic,
-        };
-
-        AddChild(new WorldEnvironment { Name = "WorldEnvironment", Environment = env });
-
-        DirectionalLight3D sun = new()
-        {
-            Name = "SunLight",
-            LightEnergy = 1.50f,
-            LightColor = new Color(1.0f, 0.96f, 0.88f),
-            ShadowEnabled = true,
-            RotationDegrees = new Vector3(-52f, 38f, 0f),
-        };
-        AddChild(sun);
     }
 
     private void SetupCamera()
@@ -828,27 +878,6 @@ public partial class GameWorld : Node3D
 
         _camera.GlobalPosition = _cameraTarget + offset;
         _camera.LookAt(_cameraTarget, Vector3.Up);
-    }
-
-    private void SetupCloudAbyss()
-    {
-        Shader cloudShader = ResourceLoader.Load<Shader>("res://assets/shaders/cloud_abyss.gdshader");
-        ShaderMaterial cloudMat = new() { Shader = cloudShader };
-
-        PlaneMesh plane = new()
-        {
-            Size = new Vector2(140f, 140f),
-            SubdivideWidth = 1,
-            SubdivideDepth = 1,
-        };
-
-        AddChild(new MeshInstance3D
-        {
-            Name = "CloudAbyss",
-            Mesh = plane,
-            MaterialOverride = cloudMat,
-            Position = new Vector3(0f, -4.2f, 0f),
-        });
     }
 
     private void SetupAStar()
@@ -992,6 +1021,10 @@ public partial class GameWorld : Node3D
                     MaterialOverride = _geyserBeamMaterial,
                     Position = new Vector3(0f, 1.45f, 0f),
                 });
+
+                GpuParticles3D motes = StormVfxController.CreateGeyserParticles();
+                motes.Position = new Vector3(0f, 0.35f, 0f);
+                holder.AddChild(motes);
             }
         }
 
@@ -1228,6 +1261,6 @@ public partial class GameWorld : Node3D
             $"{activeLine}\n" +
             $"Anchor: {_hoverAnchor}  |  {validity}\n" +
             $"Status: {_statusMessage}\n" +
-            $"Controls: B Bridge | T Turret | P Priest | LMB Act | R Rotate | Tab/1-7 Cycle | WASD Pan";
+            $"Controls: B Bridge | T Turret | P Priest | K Skirmish | LMB Act | R Rotate | Tab/1-7 Cycle | WASD Pan";
     }
 }

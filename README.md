@@ -11,9 +11,9 @@ See [docs/technical-agentic-guide.md](docs/technical-agentic-guide.md) for the f
 Playable vertical foundation bootstrapped and verified:
 - **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid` (with `TileKind.Temple` & `TryConsecrateGeyser`), `GridPathfinder`, `BridgePiece` / `BridgePlacementValidator`, `StormEconomy`, `HarvesterUnit` (with path-reachability check), `HighPriestUnit`, `TurretStateMachine`, `TurretCatalog`, `TurretInstance`, and `TurretPlacementValidator`.
 - **`tests/NetStorm.Core.Tests/`**: 28 passing xUnit tests covering bridge math, placement validation, dynamic pathfinding, Harvester/Priest unit loops, Storm Power economy ticks, and turret catalog/placement/state transitions.
-- **`tools/blender/`**: Headless Blender 5.3.1 generators exporting 11 low-poly `.glb` models under budget (`island_tile`, `bridge_tile`, `geyser_pedestal`, `temple`, `turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `unit_harvester`, `unit_high_priest`).
-- **`tools/textures/`**: Pure-Python + `PIL` seamless 512×512 PBR texture generator (`island_stone`, `bridge_deck`, `turret_metal` albedo/normal/roughness/AO) bundled into `godot/assets/materials/*.tres`.
-- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with custom `.gdshader` effects (`cloud_abyss`, `storm_geyser`, `bridge_ghost`, `lightning_arc`), `AStarGrid2D` unit pathfinding, autonomous Harvesters, controllable High Priest, 5 placeable turrets with firing arcs, and live HUD.
+- **`tools/blender/`**: Headless Blender 5.3.1 generators exporting 11 low-poly `.glb` models under budget (`island_tile`, `bridge_tile`, `geyser_pedestal`, `temple`, `turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `unit_harvester`, `unit_high_priest`), plus a **Cycles GPU (`OPTIX` / RTX 4070)** 1080p showcase diorama script (`render_cycles_showcase.py`).
+- **`tools/textures/`**: Pure-Python + `PIL` seamless 512×512 PBR texture generator (`island_stone`, `bridge_deck`, `turret_metal` albedo/normal/roughness/AO) bundled into `godot/assets/materials/*.tres`, plus local **ComfyUI CUDA** seamless-albedo API workflow (`comfyui_seamless_albedo.py`, `workflows/seamless_albedo_api.json`).
+- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with **RTX 4070 Vulkan Forward+** GI/VFX (`StormVfxController`: SDFGI, SSAO, SSIL, volumetric fog, HDR bloom, dual-layer parallax storm clouds with sheet-lightning, GPU geyser/mist/impact-spark particles), `AStarGrid2D` pathfinding, autonomous Harvesters, controllable High Priest, 5 placeable turrets with `lightning_arc.gdshader` firing arcs, and `K` live skirmish demo.
 
 ### Quick Start (Build, Test & Run)
 
@@ -22,31 +22,43 @@ Playable vertical foundation bootstrapped and verified:
 dotnet build NetStorm.sln
 dotnet test tests/NetStorm.Core.Tests/NetStorm.Core.Tests.csproj
 
-# Regenerate modular GLB assets via headless Blender
+# Regenerate modular GLB assets & Cycles GPU (OPTIX) showcase via headless Blender
 blender --background --python tools/blender/generate_starter_assets.py
 blender --background --python tools/blender/generate_turrets_and_units.py
+blender --background --python tools/blender/render_cycles_showcase.py
 
-# Regenerate seamless 512x512 PBR textures
+# Regenerate seamless 512x512 PBR textures (deterministic pure Python + PIL)
 python3 tools/textures/generate_pbr_textures.py
+
+# Local ComfyUI CUDA (RTX 4070, zero nvcc needed)
+./scripts/setup-comfyui.sh               # add --download-sd-turbo for compact checkpoint
+comfyui                                  # serves http://127.0.0.1:8188
+python3 tools/textures/comfyui_seamless_albedo.py --name rune_stone --prompt "ancient carved storm rune stone"
 
 # Import assets headlessly and launch Godot 4.8 .NET
 godot --headless --path godot --import --quit
 godot --path godot
 ```
 
-**Controls:** `B` Bridge mode · `T` Turret mode · `P` Priest command mode · `LMB` Act/Place · `R` / `RMB` Rotate bridge 90° · `Tab` or `1`–`7` Cycle shape/turret · `WASD`/Arrows Pan · Mouse Wheel Zoom.
+> **Note on local TRELLIS (3D):** Fedora 45 ships **GCC 16**, which `nvcc` rejects when compiling custom CUDA extensions (`nvdiffrast`, `spconv`, `kaolin`). Use the installed **Tripo 3D** plugin for neural text/image-to-3D today, or run TRELLIS inside a CUDA 12.x + GCC 13/14 `podman`/`distrobox` container with CDI GPU passthrough.
+
+**Controls:** `B` Bridge mode · `T` Turret mode · `P` Priest command mode · `K` Skirmish demo · `LMB` Act/Place · `R` / `RMB` Rotate bridge 90° · `Tab` or `1`–`7` Cycle shape/turret · `WASD`/Arrows Pan · Mouse Wheel Zoom.
 
 ## Progress Screenshots
 
-Captured at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)**:
+Captured at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)** and **Blender 5.3.1 Cycles GPU (`OPTIX`, `8.86s`)**:
 
-| Overview (`BRIDGE` Mode) | Bridges & Turrets (`TURRET` Mode) |
+| Cycles GPU (`OPTIX`) Diorama | Live Skirmish Combat (`K`) |
 | :---: | :---: |
-| ![Overview](docs/screenshots/02_islands_overview.png) | ![Bridges and Turrets](docs/screenshots/03_bridges_and_turrets.png) |
+| ![Cycles Showcase](docs/screenshots/05_cycles_rtx4070_showcase.png) | ![Skirmish Combat](docs/screenshots/07_rtx4070_skirmish_combat.png) |
 
-| High Priest Pathing (`PRIEST` Mode) | Blender 5.3.1 Asset Lineup |
+| SDFGI & Volumetric Atmosphere | High Priest Pathing (`PRIEST` Mode) |
 | :---: | :---: |
-| ![High Priest](docs/screenshots/04_closeup_pbr_units.png) | ![Asset Lineup](docs/screenshots/01_blender_asset_lineup.png) |
+| ![SDFGI Volumetric](docs/screenshots/06_rtx4070_sdfgi_volumetric.png) | ![High Priest](docs/screenshots/04_closeup_pbr_units.png) |
+
+| Bridges & Turrets (`TURRET` Mode) | Blender 5.3.1 Asset Lineup |
+| :---: | :---: |
+| ![Bridges and Turrets](docs/screenshots/03_bridges_and_turrets.png) | ![Asset Lineup](docs/screenshots/01_blender_asset_lineup.png) |
 
 ---
 
