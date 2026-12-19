@@ -99,7 +99,7 @@ def export_objects_glb(objs: list[bpy.types.Object], filename: str, tri_budget: 
 
 
 def build_island_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
-    """1.0m x 1.0m floating island block with top walkable surface at z = 0."""
+    """1.0m x 1.0m floating island block with flat top at z = 0 and jagged spire to z = -1.05."""
     mat_top = make_material("Mat_IslandTop", (0.42, 0.48, 0.39, 1.0), roughness=0.86)
     mat_rock = make_material("Mat_IslandRock", (0.28, 0.29, 0.34, 1.0), roughness=0.92)
 
@@ -111,60 +111,121 @@ def build_island_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
     obj.data.materials.append(mat_rock)
 
     bm = bmesh.new()
-    # Top slab: z from 0.0 down to -0.22 (1.0m x 1.0m)
     top_hw = 0.50
-    mid_hw = 0.47
-    bot_hw = 0.26
 
+    # Walkable flat top square (z = 0.0) and flush upper cliff rim (z = -0.17)
     v_top = [
         bm.verts.new((-top_hw, -top_hw, 0.0)),
         bm.verts.new((top_hw, -top_hw, 0.0)),
         bm.verts.new((top_hw, top_hw, 0.0)),
         bm.verts.new((-top_hw, top_hw, 0.0)),
     ]
-    v_mid = [
-        bm.verts.new((-top_hw, -top_hw, -0.18)),
-        bm.verts.new((top_hw, -top_hw, -0.18)),
-        bm.verts.new((top_hw, top_hw, -0.18)),
-        bm.verts.new((-top_hw, top_hw, -0.18)),
+    v_band = [
+        bm.verts.new((-top_hw, -top_hw, -0.17)),
+        bm.verts.new((top_hw, -top_hw, -0.17)),
+        bm.verts.new((top_hw, top_hw, -0.17)),
+        bm.verts.new((-top_hw, top_hw, -0.17)),
     ]
-    v_lower = [
-        bm.verts.new((-mid_hw, -mid_hw, -0.44)),
-        bm.verts.new((mid_hw, -mid_hw, -0.44)),
-        bm.verts.new((mid_hw, mid_hw, -0.44)),
-        bm.verts.new((-mid_hw, mid_hw, -0.44)),
+
+    # 8-vertex asymmetric rocky tiers tapering into a jagged floating-mountain spire
+    shelf_coords = [
+        (-0.46, -0.45, -0.34),
+        (0.03, -0.44, -0.42),
+        (0.47, -0.44, -0.32),
+        (0.42, 0.04, -0.40),
+        (0.44, 0.46, -0.35),
+        (-0.04, 0.45, -0.43),
+        (-0.45, 0.44, -0.31),
+        (-0.43, -0.03, -0.41),
     ]
-    v_tip = [
-        bm.verts.new((-bot_hw, -bot_hw, -0.78)),
-        bm.verts.new((bot_hw, -bot_hw, -0.78)),
-        bm.verts.new((bot_hw, bot_hw, -0.78)),
-        bm.verts.new((-bot_hw, bot_hw, -0.78)),
+    mid_coords = [
+        (-0.27, -0.31, -0.58),
+        (0.06, -0.38, -0.68),
+        (0.35, -0.25, -0.55),
+        (0.28, 0.07, -0.65),
+        (0.26, 0.34, -0.60),
+        (-0.05, 0.27, -0.69),
+        (-0.34, 0.24, -0.54),
+        (-0.38, -0.06, -0.66),
     ]
+    lower_coords = [
+        (-0.12, -0.17, -0.83),
+        (0.07, -0.22, -0.91),
+        (0.21, -0.11, -0.80),
+        (0.15, 0.06, -0.88),
+        (0.12, 0.19, -0.82),
+        (-0.03, 0.13, -0.92),
+        (-0.18, 0.11, -0.79),
+        (-0.20, -0.05, -0.87),
+    ]
+
+    v_shelf = [bm.verts.new(c) for c in shelf_coords]
+    v_mid = [bm.verts.new(c) for c in mid_coords]
+    v_lower = [bm.verts.new(c) for c in lower_coords]
+    v_tip = bm.verts.new((0.05, -0.04, -1.05))
 
     f_top = bm.faces.new(v_top)
     f_top.material_index = 0
+
+    # Upper vertical cliff band
     for i in range(4):
         ni = (i + 1) % 4
-        f1 = bm.faces.new((v_top[i], v_mid[i], v_mid[ni], v_top[ni]))
-        f1.material_index = 1
-        f2 = bm.faces.new((v_mid[i], v_lower[i], v_lower[ni], v_mid[ni]))
-        f2.material_index = 1
-        f3 = bm.faces.new((v_lower[i], v_tip[i], v_tip[ni], v_lower[ni]))
-        f3.material_index = 1
+        f_cliff = bm.faces.new((v_top[i], v_band[i], v_band[ni], v_top[ni]))
+        f_cliff.material_index = 1
 
-    f_bot = bm.faces.new(list(reversed(v_tip)))
-    f_bot.material_index = 1
+    # Transition from 4-corner rim to 8-facet rocky shelf
+    for i in range(4):
+        ni = (i + 1) % 4
+        s_curr = 2 * i
+        s_mid = 2 * i + 1
+        s_next = (2 * i + 2) % 8
+        for tri in (
+            (v_band[i], v_shelf[s_curr], v_shelf[s_mid]),
+            (v_band[i], v_shelf[s_mid], v_band[ni]),
+            (v_band[ni], v_shelf[s_mid], v_shelf[s_next]),
+        ):
+            f_tr = bm.faces.new(tri)
+            f_tr.material_index = 1
+
+    # Multi-faceted crag ribs down to spire tip
+    for i in range(8):
+        ni = (i + 1) % 8
+        # Alternating diagonal triangulation creates sharp rocky facets
+        if i % 2 == 0:
+            tris = (
+                (v_shelf[i], v_mid[i], v_mid[ni]),
+                (v_shelf[i], v_mid[ni], v_shelf[ni]),
+                (v_mid[i], v_lower[i], v_lower[ni]),
+                (v_mid[i], v_lower[ni], v_mid[ni]),
+            )
+        else:
+            tris = (
+                (v_shelf[i], v_mid[i], v_shelf[ni]),
+                (v_shelf[ni], v_mid[i], v_mid[ni]),
+                (v_mid[i], v_lower[i], v_mid[ni]),
+                (v_mid[ni], v_lower[i], v_lower[ni]),
+            )
+        for tri in tris:
+            f_rib = bm.faces.new(tri)
+            f_rib.material_index = 1
+
+        f_spire = bm.faces.new((v_lower[i], v_tip, v_lower[ni]))
+        f_spire.material_index = 1
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     top_edges = list(f_top.edges)
     bmesh.ops.bevel(
         bm,
         geom=top_edges,
-        offset=0.035,
+        offset=0.032,
         segments=1,
         affect="EDGES",
         clamp_overlap=True,
     )
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for face in bm.faces:
+        face.material_index = 0 if face.normal.z > 0.90 else 1
+
     bm.to_mesh(mesh)
     bm.free()
 
@@ -172,45 +233,176 @@ def build_island_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
     return [obj]
 
 
+def _make_chamfered_stud(
+    name: str,
+    location: tuple[float, float, float],
+    material: bpy.types.Material,
+) -> bpy.types.Object:
+    """Create a low-poly beveled square bronze stud in BMesh (18 tris)."""
+    bm = bmesh.new()
+    hw_bot = 0.058
+    hw_top = 0.042
+    h_base = 0.028
+    h_top = 0.046
+
+    bot = [
+        bm.verts.new((-hw_bot, -hw_bot, 0.0)),
+        bm.verts.new((hw_bot, -hw_bot, 0.0)),
+        bm.verts.new((hw_bot, hw_bot, 0.0)),
+        bm.verts.new((-hw_bot, hw_bot, 0.0)),
+    ]
+    mid = [
+        bm.verts.new((-hw_bot, -hw_bot, h_base)),
+        bm.verts.new((hw_bot, -hw_bot, h_base)),
+        bm.verts.new((hw_bot, hw_bot, h_base)),
+        bm.verts.new((-hw_bot, hw_bot, h_base)),
+    ]
+    top = [
+        bm.verts.new((-hw_top, -hw_top, h_top)),
+        bm.verts.new((hw_top, -hw_top, h_top)),
+        bm.verts.new((hw_top, hw_top, h_top)),
+        bm.verts.new((-hw_top, hw_top, h_top)),
+    ]
+
+    bm.faces.new(list(reversed(bot)))
+    bm.faces.new(top)
+    for i in range(4):
+        ni = (i + 1) % 4
+        bm.faces.new((bot[i], bot[ni], mid[ni], mid[i]))
+        bm.faces.new((mid[i], mid[ni], top[ni], top[i]))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(f"{name}Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = location
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(material)
+    apply_smart_uv(obj)
+    return obj
+
+
+def _make_gothic_arch_rib(
+    name: str,
+    location: tuple[float, float, float],
+    angle_z: float,
+    material: bpy.types.Material,
+) -> bpy.types.Object:
+    """Create a gothic stone corbel + arched rib tucked cleanly under the bridge deck."""
+    bm = bmesh.new()
+    steps = 3
+    hw = 0.050
+    ht = 0.040
+    sections: list[list[bmesh.types.BMVert]] = []
+    ca, sa = math.cos(angle_z), math.sin(angle_z)
+
+    # Start right against the outer deck underside (corbel drop) and arch inward to center
+    profile = [
+        (0.41, -0.14),
+        (0.41, -0.32),
+        (0.26, -0.24),
+        (0.08, -0.16),
+    ]
+
+    for r, z in profile:
+        local_pts = [
+            (r - ht, -hw, z),
+            (r + ht, -hw, z),
+            (r + ht, hw, z),
+            (r - ht, hw, z),
+        ]
+        ring = []
+        for lx, ly, lz in local_pts:
+            wx = lx * ca - ly * sa
+            wy = lx * sa + ly * ca
+            ring.append(bm.verts.new((wx, wy, lz)))
+        sections.append(ring)
+
+    for s in range(steps):
+        for j in range(4):
+            nj = (j + 1) % 4
+            bm.faces.new((sections[s][j], sections[s][nj], sections[s + 1][nj], sections[s + 1][j]))
+    bm.faces.new(list(reversed(sections[0])))
+    bm.faces.new(sections[-1])
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(f"{name}Mesh")
+    bm.to_mesh(mesh)
+    bm.free()
+
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location = location
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(material)
+    apply_smart_uv(obj)
+    return obj
+
+
 def build_bridge_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
-    """1.0m x 1.0m stylized floating bridge deck with stone center and bronze corner caps."""
+    """1.0m x 1.0m gothic bridge deck with bronze corner studs and arched stone/timber under-bracing."""
     mat_deck = make_material("Mat_BridgeDeck", (0.52, 0.44, 0.34, 1.0), roughness=0.72)
     mat_trim = make_material("Mat_BridgeBronze", (0.58, 0.45, 0.25, 1.0), roughness=0.42, metallic=0.65)
+    mat_stone = make_material("Mat_BridgeStone", (0.30, 0.32, 0.38, 1.0), roughness=0.84)
+    mat_timber = make_material("Mat_BridgeTimber", (0.31, 0.22, 0.14, 1.0), roughness=0.86)
 
     objs: list[bpy.types.Object] = []
 
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(offset_x, 0.0, -0.08))
+    # Preserve BridgeDeck node name and top surface at z = 0.0
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(offset_x, 0.0, -0.075))
     deck = bpy.context.active_object
     deck.name = "BridgeDeck"
-    deck.scale = (0.96, 0.96, 0.16)
+    deck.scale = (0.96, 0.96, 0.15)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 
     bev = deck.modifiers.new(name="Bevel", type="BEVEL")
-    bev.width = 0.03
+    bev.width = 0.025
     bev.segments = 1
     bpy.ops.object.modifier_apply(modifier=bev.name)
     deck.data.materials.append(mat_deck)
     apply_smart_uv(deck)
     objs.append(deck)
 
-    # Four subtle bronze corner studs framing the modular bridge cell
+    # Four beveled bronze corner studs framing the modular bridge cell
     for sx in (-0.41, 0.41):
         for sy in (-0.41, 0.41):
-            bpy.ops.mesh.primitive_cube_add(
-                size=1.0,
-                location=(offset_x + sx, sy, 0.025),
-            )
-            stud = bpy.context.active_object
-            stud.name = f"BridgeStud_{sx:+.0f}_{sy:+.0f}"
-            stud.scale = (0.11, 0.11, 0.05)
-            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-            sbev = stud.modifiers.new(name="Bevel", type="BEVEL")
-            sbev.width = 0.012
-            sbev.segments = 1
-            bpy.ops.object.modifier_apply(modifier=sbev.name)
-            stud.data.materials.append(mat_trim)
-            apply_smart_uv(stud)
-            objs.append(stud)
+            tag = f"{'P' if sx > 0 else 'N'}_{'P' if sy > 0 else 'N'}"
+            objs.append(_make_chamfered_stud(f"BridgeStud_{tag}", (offset_x + sx, sy, 0.0), mat_trim))
+
+    # Timber under-deck cross beams supporting the stone slab
+    for idx, rot_z in enumerate((0.0, math.pi * 0.5)):
+        bpy.ops.mesh.primitive_cube_add(
+            size=1.0,
+            location=(offset_x, 0.0, -0.175),
+            rotation=(0.0, 0.0, rot_z),
+        )
+        beam = bpy.context.active_object
+        beam.name = f"BridgeTimberBeam_{idx}"
+        beam.scale = (0.88, 0.11, 0.065)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        beam.data.materials.append(mat_timber)
+        apply_smart_uv(beam)
+        objs.append(beam)
+
+    # 4 gothic arched stone corbel ribs curving into central pendant keystone
+    for idx in range(4):
+        ang = idx * math.pi * 0.5
+        objs.append(_make_gothic_arch_rib(f"BridgeArchRib_{idx}", (offset_x, 0.0, 0.0), ang, mat_stone))
+
+    # Central gothic keystone pendant beneath the arch convergence
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=6,
+        radius1=0.04,
+        radius2=0.11,
+        depth=0.14,
+        location=(offset_x, 0.0, -0.24),
+    )
+    keystone = bpy.context.active_object
+    keystone.name = "BridgeKeystone"
+    keystone.data.materials.append(mat_trim)
+    apply_smart_uv(keystone)
+    objs.append(keystone)
 
     return objs
 

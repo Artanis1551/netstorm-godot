@@ -7,6 +7,12 @@ public enum TurretKind
     SunTower,
     RainTower,
     WindTower,
+    Crossbow,
+    SunBlocker,
+    ThunderCannon,
+    Whirlibase,
+    SunWorkshop,
+    Altar,
 }
 
 public enum TurretState

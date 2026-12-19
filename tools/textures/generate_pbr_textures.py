@@ -671,11 +671,577 @@ def generate_turret_metal(size: int = SIZE) -> list[Path]:
     )
 
 
+def periodic_worley(
+    seed: int,
+    gx: int,
+    gy: int,
+    size: int = SIZE,
+) -> tuple[array.array, array.array]:
+    """Generate periodic Worley cellular (f1, f2 - f1) arrays normalized in [0, 1]."""
+    rng = random.Random(seed)
+    pts_x = [0.0] * (gx * gy)
+    pts_y = [0.0] * (gx * gy)
+    for cy in range(gy):
+        for cx in range(gx):
+            idx = cy * gx + cx
+            pts_x[idx] = cx + 0.14 + 0.72 * rng.random()
+            pts_y[idx] = cy + 0.14 + 0.72 * rng.random()
+
+    n_px = size * size
+    f1_arr = array.array("f", [0.0]) * n_px
+    edge_arr = array.array("f", [0.0]) * n_px
+    scale_x = gx / size
+    scale_y = gy / size
+
+    for y in range(size):
+        vy = y * scale_y
+        cy0 = int(vy)
+        row_off = y * size
+        for x in range(size):
+            ux = x * scale_x
+            cx0 = int(ux)
+            d1_sq = 1e9
+            d2_sq = 1e9
+            for dy in (-1, 0, 1):
+                ny = cy0 + dy
+                wy = ny % gy
+                shift_y = ny - wy
+                wrow = wy * gx
+                for dx in (-1, 0, 1):
+                    nx = cx0 + dx
+                    wx = nx % gx
+                    shift_x = nx - wx
+                    pidx = wrow + wx
+                    px = pts_x[pidx] + shift_x - ux
+                    py = pts_y[pidx] + shift_y - vy
+                    dsq = px * px + py * py
+                    if dsq < d1_sq:
+                        d2_sq = d1_sq
+                        d1_sq = dsq
+                    elif dsq < d2_sq:
+                        d2_sq = dsq
+
+            d1 = math.sqrt(d1_sq)
+            d2 = math.sqrt(d2_sq)
+            i = row_off + x
+            f1_arr[i] = clamp01(d1 * 0.92)
+            edge_arr[i] = clamp01((d2 - d1) * 1.15)
+
+    return f1_arr, edge_arr
+
+
+def dist_to_segment(px: float, py: float, x0: float, y0: float, x1: float, y1: float) -> float:
+    """Euclidean distance from point (px, py) to segment (x0, y0)-(x1, y1)."""
+    vx = x1 - x0
+    vy = y1 - y0
+    len_sq = vx * vx + vy * vy
+    if len_sq <= 1e-12:
+        return math.hypot(px - x0, py - y0)
+    t = ((px - x0) * vx + (py - y0) * vy) / len_sq
+    if t < 0.0:
+        t = 0.0
+    elif t > 1.0:
+        t = 1.0
+    proj_x = x0 + t * vx
+    proj_y = y0 + t * vy
+    return math.hypot(px - proj_x, py - proj_y)
+
+
+def generate_island_moss_stone(size: int = SIZE) -> list[Path]:
+    """Weathered gothic slate flagstones with lush dark-emerald moss in joints and pebble grain."""
+    warp_u = periodic_fbm(3101, [(4, 4, 0.65), (8, 8, 0.35)], size)
+    warp_v = periodic_fbm(3202, [(4, 4, 0.65), (8, 8, 0.35)], size)
+    stone_med = periodic_fbm(3303, [(8, 8, 0.42), (16, 16, 0.35), (32, 32, 0.23)], size)
+    stone_fine = periodic_fbm(
+        3404, [(32, 32, 0.32), (64, 64, 0.30), (128, 128, 0.24), (256, 256, 0.14)], size
+    )
+    moss_macro = periodic_fbm(3505, [(4, 4, 0.40), (8, 8, 0.35), (16, 16, 0.25)], size)
+    moss_tuft = periodic_fbm(3606, [(32, 32, 0.40), (64, 64, 0.35), (128, 128, 0.25)], size)
+    pebble_f1, _ = periodic_worley(3707, 64, 64, size)
+    crack_f1, crack_edge = periodic_worley(3808, 8, 8, size)
+
+    rows = [
+        (0.00, [0.36, 0.31, 0.33]),
+        (0.49, [0.32, 0.38, 0.30]),
+        (0.19, [0.34, 0.29, 0.37]),
+        (0.68, [0.37, 0.31, 0.32]),
+    ]
+    row_h = 0.25
+
+    n_px = size * size
+    albedo = bytearray(n_px * 3)
+    height = array.array("f", [0.0]) * n_px
+    roughness = array.array("f", [0.0]) * n_px
+
+    inv_size = 1.0 / size
+    base_slate = (88.0, 96.0, 108.0)
+    mortar_col = (40.0, 46.0, 48.0)
+    moss_deep = (34.0, 74.0, 46.0)
+    moss_emerald = (52.0, 106.0, 58.0)
+    lichen_pale = (88.0, 122.0, 80.0)
+
+    for y in range(size):
+        v = y * inv_size
+        row_off = y * size
+        for x in range(size):
+            i = row_off + x
+            u = x * inv_size
+
+            uw = (u + (warp_u[i] - 0.5) * 0.013) % 1.0
+            vw = (v + (warp_v[i] - 0.5) * 0.013) % 1.0
+
+            row_f = vw * 4.0
+            row_idx = int(row_f) % 4
+            ry = row_f - int(row_f)
+            dy = min(ry, 1.0 - ry) * row_h
+
+            offset, widths = rows[row_idx]
+            u_shifted = (uw - offset) % 1.0
+
+            cum = 0.0
+            b_idx = 0
+            b_start = 0.0
+            b_width = widths[0]
+            for bi, bw in enumerate(widths):
+                if u_shifted < cum + bw or bi == len(widths) - 1:
+                    b_idx = bi
+                    b_start = cum
+                    b_width = bw
+                    break
+                cum += bw
+
+            u_local = u_shifted - b_start
+            dx = min(u_local, b_width - u_local)
+
+            chip = (stone_fine[i] - 0.5) * 0.0045 + (stone_med[i] - 0.5) * 0.0032
+            edge_dist = min(dx, dy) + chip
+
+            seam_mask = smoothstep(0.0040, 0.0165, edge_dist)
+            bevel_band = smoothstep(0.0040, 0.0165, edge_dist) * (1.0 - smoothstep(0.0165, 0.036, edge_dist))
+
+            h_rnd = hash2i(row_idx, b_idx, 107)
+            c_rnd = hash2i(row_idx, b_idx, 233)
+            tilt_x = (hash2i(row_idx, b_idx, 353) - 0.5) * 0.075
+            tilt_y = (hash2i(row_idx, b_idx, 467) - 0.5) * 0.075
+
+            cx_norm = (u_local / b_width) - 0.5
+            cy_norm = ry - 0.5
+            block_h = 0.69 + (h_rnd - 0.5) * 0.09 + cx_norm * tilt_x + cy_norm * tilt_y
+
+            # Subtle pebble grain & hairline fracture fissures on stone faces
+            pebble_bump = (1.0 - pebble_f1[i]) * 0.035 * smoothstep(0.45, 0.78, stone_med[i])
+            fissure_mask = smoothstep(0.035, 0.005, crack_edge[i]) * smoothstep(0.42, 0.72, crack_f1[i])
+            micro_h = (stone_med[i] - 0.5) * 0.10 + (stone_fine[i] - 0.5) * 0.06 + pebble_bump - fissure_mask * 0.07
+
+            stone_h = clamp01(block_h + micro_h)
+            base_h = lerp(0.18 + (stone_fine[i] - 0.5) * 0.04, stone_h, seam_mask)
+
+            # Lush moss cushions growing in mortar joints and creeping onto bevel edges
+            joint_zone = 1.0 - smoothstep(0.004, 0.062, edge_dist)
+            fissure_zone = fissure_mask * 0.65
+            moss_density = clamp01(
+                (1.0 - seam_mask) * (0.48 + 0.52 * smoothstep(0.28, 0.70, moss_macro[i]))
+                + joint_zone * smoothstep(0.36, 0.72, moss_macro[i]) * 0.85
+                + fissure_zone * smoothstep(0.45, 0.78, moss_macro[i])
+            )
+            moss_cushion = moss_density * (0.14 + 0.14 * moss_tuft[i])
+            h_val = clamp01(base_h + moss_cushion * (1.0 - seam_mask * 0.45))
+            height[i] = h_val
+
+            # Flat diffuse albedo
+            tone_shift = (c_rnd - 0.5) * 18.0
+            cool_shift = (hash2i(row_idx, b_idx, 587) - 0.5) * 8.0
+            grain_delta = (stone_med[i] - 0.5) * 16.0 + (stone_fine[i] - 0.5) * 14.0
+            pebble_speck = (0.5 - pebble_f1[i]) * 14.0
+            stone_rgb = (
+                base_slate[0] + tone_shift + cool_shift + grain_delta + pebble_speck,
+                base_slate[1] + tone_shift + grain_delta + pebble_speck,
+                base_slate[2] + tone_shift - cool_shift + grain_delta + pebble_speck * 0.9,
+            )
+
+            col = lerp_rgb(mortar_col, stone_rgb, seam_mask)
+            col = lerp_rgb(col, mortar_col, fissure_mask * 0.55 * seam_mask)
+
+            moss_col = lerp_rgb(moss_deep, moss_emerald, smoothstep(0.30, 0.78, moss_tuft[i]))
+            lichen_t = smoothstep(0.76, 0.96, moss_tuft[i]) * smoothstep(0.50, 0.82, moss_macro[i]) * 0.45
+            moss_col = lerp_rgb(moss_col, lichen_pale, lichen_t)
+            col = lerp_rgb(col, moss_col, moss_density)
+
+            p = i * 3
+            albedo[p] = clamp255(col[0])
+            albedo[p + 1] = clamp255(col[1])
+            albedo[p + 2] = clamp255(col[2])
+
+            # Roughness (normalized for .tres roughness = 0.90)
+            r_stone = 0.82 + (stone_fine[i] - 0.5) * 0.14 - bevel_band * 0.10
+            r_val = lerp(0.95, r_stone, seam_mask)
+            r_val = lerp(r_val, 0.94 + moss_tuft[i] * 0.05, moss_density)
+            roughness[i] = clamp01(r_val)
+
+    return save_material_set(
+        "island_moss_stone",
+        albedo,
+        height,
+        roughness,
+        normal_strength=2.40,
+        ao_params=(1.50, 0.85, 0.46, 0.44),
+        size=size,
+    )
+
+
+def _rune_glyph_dist(lx: float, ly: float, glyph_id: int) -> float:
+    """Signed-like minimum distance to geometric rune strokes inside [-0.5, 0.5]^2."""
+    d = 10.0
+    # Vertical spine on most runes
+    if glyph_id % 5 != 3:
+        d = min(d, dist_to_segment(lx, ly, 0.0, -0.36, 0.0, 0.36))
+    variant = glyph_id % 8
+    if variant == 0:
+        d = min(d, dist_to_segment(lx, ly, 0.0, -0.36, 0.28, -0.08))
+        d = min(d, dist_to_segment(lx, ly, 0.0, 0.02, 0.26, 0.28))
+    elif variant == 1:
+        d = min(d, dist_to_segment(lx, ly, -0.26, -0.24, 0.0, 0.04))
+        d = min(d, dist_to_segment(lx, ly, 0.26, -0.24, 0.0, 0.04))
+    elif variant == 2:
+        d = min(d, dist_to_segment(lx, ly, -0.24, -0.32, 0.24, 0.0))
+        d = min(d, dist_to_segment(lx, ly, 0.24, 0.0, -0.24, 0.32))
+    elif variant == 3:
+        # Diamond rune
+        d = min(d, dist_to_segment(lx, ly, 0.0, -0.34, 0.26, 0.0))
+        d = min(d, dist_to_segment(lx, ly, 0.26, 0.0, 0.0, 0.34))
+        d = min(d, dist_to_segment(lx, ly, 0.0, 0.34, -0.26, 0.0))
+        d = min(d, dist_to_segment(lx, ly, -0.26, 0.0, 0.0, -0.34))
+    elif variant == 4:
+        d = min(d, dist_to_segment(lx, ly, -0.26, -0.14, 0.26, -0.14))
+        d = min(d, dist_to_segment(lx, ly, -0.22, 0.18, 0.22, -0.02))
+    elif variant == 5:
+        d = min(d, dist_to_segment(lx, ly, -0.26, 0.28, 0.0, -0.34))
+        d = min(d, dist_to_segment(lx, ly, 0.0, -0.34, 0.26, 0.28))
+        d = min(d, dist_to_segment(lx, ly, -0.18, 0.04, 0.18, 0.04))
+    elif variant == 6:
+        d = min(d, dist_to_segment(lx, ly, -0.24, -0.32, 0.0, -0.10))
+        d = min(d, dist_to_segment(lx, ly, 0.0, 0.10, 0.24, 0.32))
+        d = min(d, dist_to_segment(lx, ly, -0.24, 0.18, 0.24, -0.18))
+    else:
+        d = min(d, dist_to_segment(lx, ly, -0.26, -0.32, 0.26, -0.32))
+        d = min(d, dist_to_segment(lx, ly, 0.0, -0.02, 0.26, 0.32))
+    return d
+
+
+def generate_altar_rune_stone(size: int = SIZE) -> list[Path]:
+    """Dark storm-obsidian monument masonry etched with geometric antique-bronze/silver rune inlays."""
+    obs_med = periodic_fbm(4101, [(8, 8, 0.45), (16, 16, 0.35), (32, 32, 0.20)], size)
+    obs_fine = periodic_fbm(
+        4202, [(32, 32, 0.35), (64, 64, 0.30), (128, 128, 0.22), (256, 256, 0.13)], size
+    )
+    vein_warp = periodic_fbm(4303, [(4, 4, 0.60), (8, 8, 0.40)], size)
+    _, vein_edge = periodic_worley(4404, 8, 8, size)
+
+    # 2x2 staggered monumental masonry blocks (each 0.5 x 0.5)
+    num_rows = 2
+    row_h = 0.5
+    row_offsets = [0.0, 0.25]
+
+    n_px = size * size
+    albedo = bytearray(n_px * 3)
+    height = array.array("f", [0.0]) * n_px
+    roughness = array.array("f", [0.0]) * n_px
+
+    inv_size = 1.0 / size
+    base_obsidian = (38.0, 42.0, 52.0)
+    vein_col = (68.0, 78.0, 96.0)
+    mortar_col = (20.0, 22.0, 28.0)
+    bronze_inlay = (128.0, 102.0, 64.0)
+    silver_inlay = (138.0, 146.0, 158.0)
+
+    for y in range(size):
+        v = y * inv_size
+        row_f = v * num_rows
+        row_idx = int(row_f) % num_rows
+        ry = row_f - int(row_f)
+        dy = min(ry, 1.0 - ry) * row_h
+        offset = row_offsets[row_idx]
+        row_off = y * size
+
+        for x in range(size):
+            i = row_off + x
+            u = x * inv_size
+
+            u_shifted = (u - offset) % 1.0
+            b_idx = 0 if u_shifted < 0.5 else 1
+            u_local = u_shifted if b_idx == 0 else (u_shifted - 0.5)
+            dx = min(u_local, 0.5 - u_local)
+
+            edge_dist = min(dx, dy)
+            seam_mask = smoothstep(0.0040, 0.0135, edge_dist)
+            bevel_band = smoothstep(0.0040, 0.0135, edge_dist) * (1.0 - smoothstep(0.0135, 0.025, edge_dist))
+
+            # Subtle border channel framing each monumental block
+            # Channel runs at edge_dist in [0.036, 0.088], with inner trim lines and rune band
+            outer_trim = smoothstep(0.006, 0.0018, abs(edge_dist - 0.036))
+            inner_trim = smoothstep(0.006, 0.0018, abs(edge_dist - 0.088))
+            border_band = smoothstep(0.038, 0.044, edge_dist) * (1.0 - smoothstep(0.080, 0.086, edge_dist))
+
+            # Etched geometric runes along the border band
+            rune_hit = 0.0
+            is_silver_accent = False
+            if border_band > 0.01:
+                # Corner geometric diamond vs side strip rune cells
+                in_corner = (dx < 0.090) and (dy < 0.090)
+                if in_corner:
+                    cx = (dx - 0.062) / 0.024
+                    cy = (dy - 0.062) / 0.024
+                    d_corner = min(
+                        dist_to_segment(cx, cy, 0.0, -0.45, 0.45, 0.0),
+                        dist_to_segment(cx, cy, 0.45, 0.0, 0.0, 0.45),
+                        dist_to_segment(cx, cy, 0.0, 0.45, -0.45, 0.0),
+                        dist_to_segment(cx, cy, -0.45, 0.0, 0.0, -0.45),
+                    )
+                    rune_hit = smoothstep(0.14, 0.045, d_corner) * border_band
+                    is_silver_accent = True
+                else:
+                    if dy < dx:
+                        # Horizontal top/bottom border strip
+                        along = (u_local - 0.090) / (0.5 - 0.180)
+                        across = ((dy - 0.040) / 0.044) - 0.5
+                        side_tag = 0 if ry < 0.5 else 1
+                    else:
+                        # Vertical left/right border strip
+                        along = ((ry * row_h) - 0.090) / (0.5 - 0.180)
+                        across = ((dx - 0.040) / 0.044) - 0.5
+                        side_tag = 2 if u_local < 0.25 else 3
+
+                    if 0.0 <= along < 1.0:
+                        n_cells = 7
+                        cell_f = along * n_cells
+                        cell_idx = int(cell_f)
+                        lx = (cell_f - cell_idx) - 0.5
+                        ly = across
+                        gid = int(hash2i(row_idx * 17 + b_idx * 31, side_tag * 13 + cell_idx, 701) * 64)
+                        d_rune = _rune_glyph_dist(lx, ly, gid)
+                        rune_hit = smoothstep(0.105, 0.038, d_rune) * border_band
+                        is_silver_accent = (gid % 4) == 0
+
+            trim_hit = max(outer_trim, inner_trim) * smoothstep(0.028, 0.034, edge_dist)
+            inlay_mask = clamp01(max(rune_hit, trim_hit * 0.85))
+            recess_channel = max(outer_trim, inner_trim)
+
+            # Obsidian mineral variation and faint quartz-storm veins
+            block_rnd = hash2i(row_idx, b_idx, 809)
+            vein_val = smoothstep(0.08, 0.01, abs(vein_edge[i] - 0.18 * vein_warp[i])) * smoothstep(0.45, 0.82, obs_med[i])
+            block_h = 0.76 + (block_rnd - 0.5) * 0.04 + (obs_med[i] - 0.5) * 0.05 + (obs_fine[i] - 0.5) * 0.03
+            block_h -= recess_channel * 0.18
+            block_h -= border_band * 0.04
+            # Inlaid runes sit slightly recessed inside etched stone grooves
+            block_h = lerp(block_h, 0.61, rune_hit)
+            block_h = lerp(block_h, 0.64, trim_hit * 0.75)
+
+            height[i] = lerp(0.16, clamp01(block_h), seam_mask)
+
+            # Albedo
+            tone = (block_rnd - 0.5) * 10.0
+            grain = (obs_med[i] - 0.5) * 12.0 + (obs_fine[i] - 0.5) * 9.0
+            obs_rgb = (
+                base_obsidian[0] + tone + grain * 0.9,
+                base_obsidian[1] + tone + grain,
+                base_obsidian[2] + tone + grain * 1.15,
+            )
+            obs_rgb = lerp_rgb(obs_rgb, vein_col, vein_val * 0.42)
+            obs_rgb = lerp_rgb(obs_rgb, (24.0, 26.0, 32.0), recess_channel * 0.55)
+
+            inlay_col = silver_inlay if is_silver_accent else bronze_inlay
+            # Subtle brushed variation along metallic inlay
+            inlay_var = (obs_fine[i] - 0.5) * 18.0
+            inlay_rgb = (
+                inlay_col[0] + inlay_var,
+                inlay_col[1] + inlay_var,
+                inlay_col[2] + inlay_var,
+            )
+
+            stone_with_inlay = lerp_rgb(obs_rgb, inlay_rgb, inlay_mask * 0.85)
+            col = lerp_rgb(mortar_col, stone_with_inlay, seam_mask)
+
+            p = i * 3
+            albedo[p] = clamp255(col[0])
+            albedo[p + 1] = clamp255(col[1])
+            albedo[p + 2] = clamp255(col[2])
+
+            # Roughness (normalized for .tres roughness = 0.72)
+            r_obs = 0.72 + (obs_fine[i] - 0.5) * 0.14 - bevel_band * 0.10 - vein_val * 0.12
+            r_obs = lerp(r_obs, 0.30, inlay_mask)
+            r_val = lerp(0.95, r_obs, seam_mask)
+            roughness[i] = clamp01(r_val)
+
+    return save_material_set(
+        "altar_rune_stone",
+        albedo,
+        height,
+        roughness,
+        normal_strength=2.20,
+        ao_params=(1.55, 0.75, 0.45, 0.42),
+        size=size,
+    )
+
+
+def generate_gothic_bronze(size: int = SIZE) -> list[Path]:
+    """Hammered antique bronze/iron paneling with verdigris patina around recessed seams and rivets."""
+    hammer_coarse, _ = periodic_worley(5101, 16, 16, size)
+    hammer_fine, _ = periodic_worley(5202, 32, 32, size)
+    patina_noise = periodic_fbm(5303, [(8, 8, 0.45), (16, 16, 0.35), (32, 32, 0.20)], size)
+    forged_grain = periodic_fbm(5404, [(16, 64, 0.45), (32, 128, 0.35), (64, 64, 0.20)], size)
+
+    col0_splits = [0.0, 0.38, 0.72]
+    col1_splits = [0.18, 0.62]
+
+    def find_plate_v(v: float, splits: list[float]) -> tuple[int, float]:
+        n = len(splits)
+        for idx in range(n):
+            v0 = splits[idx]
+            v1 = splits[(idx + 1) % n]
+            span = (v1 - v0) % 1.0
+            dv = (v - v0) % 1.0
+            if dv <= span or idx == n - 1:
+                return idx, min(dv, span - dv)
+        return 0, 0.0
+
+    rivets: list[tuple[float, float]] = []
+    inset = 0.032
+    for col_u0, col_u1, splits in [
+        (0.0, 0.5, col0_splits),
+        (0.5, 1.0, col1_splits),
+    ]:
+        n = len(splits)
+        for idx in range(n):
+            v0 = splits[idx]
+            v1 = splits[(idx + 1) % n]
+            for bu in (col_u0 + inset, col_u1 - inset):
+                for bv in ((v0 + inset) % 1.0, (v1 - inset) % 1.0):
+                    rivets.append((bu, bv))
+            # Add mid-span edge rivets along vertical seams for gothic armor density
+            v_mid = (v0 + ((v1 - v0) % 1.0) * 0.5) % 1.0
+            rivets.append((col_u0 + inset, v_mid))
+            rivets.append((col_u1 - inset, v_mid))
+
+    n_px = size * size
+    albedo = bytearray(n_px * 3)
+    height = array.array("f", [0.0]) * n_px
+    roughness = array.array("f", [0.0]) * n_px
+
+    inv_size = 1.0 / size
+    base_bronze = (128.0, 96.0, 58.0)
+    iron_bronze = (96.0, 80.0, 62.0)
+    seam_col = (42.0, 34.0, 28.0)
+    verdigris_col = (74.0, 134.0, 112.0)
+    verdigris_bright = (98.0, 156.0, 132.0)
+    rivet_col = (172.0, 134.0, 82.0)
+
+    for y in range(size):
+        v = y * inv_size
+        row_off = y * size
+        for x in range(size):
+            i = row_off + x
+            u = x * inv_size
+
+            if u < 0.5:
+                col_idx = 0
+                u_local = u
+                splits = col0_splits
+            else:
+                col_idx = 1
+                u_local = u - 0.5
+                splits = col1_splits
+
+            dx = min(u_local, 0.5 - u_local)
+            p_idx, dy = find_plate_v(v, splits)
+            edge_dist = min(dx, dy)
+
+            seam_mask = smoothstep(0.0035, 0.0125, edge_dist)
+            bevel_band = smoothstep(0.0035, 0.0125, edge_dist) * (1.0 - smoothstep(0.0125, 0.025, edge_dist))
+
+            # Concave hammered dimples
+            dimple = (hammer_coarse[i] * hammer_coarse[i]) * 0.065 + (hammer_fine[i] * hammer_fine[i]) * 0.030
+            plate_rnd = hash2i(col_idx, p_idx, 919)
+            h_plate = 0.70 + (plate_rnd - 0.5) * 0.05 + (dimple - 0.035) + (forged_grain[i] - 0.5) * 0.02
+            h_val = lerp(0.18, h_plate, seam_mask)
+
+            # Domed gothic rivets
+            rivet_head = 0.0
+            rivet_collar = 0.0
+            for ru, rv in rivets:
+                du = abs(u - ru)
+                if du > 0.5:
+                    du = 1.0 - du
+                if du < 0.014:
+                    dv = abs(v - rv)
+                    if dv > 0.5:
+                        dv = 1.0 - dv
+                    if dv < 0.014:
+                        dist = math.sqrt(du * du + dv * dv)
+                        if dist < 0.0120:
+                            collar_ring = smoothstep(0.0120, 0.0092, dist) * (1.0 - smoothstep(0.0082, 0.0062, dist))
+                            head = smoothstep(0.0076, 0.0052, dist)
+                            dome = math.sqrt(max(0.0, 1.0 - (dist / 0.0074) ** 2))
+                            h_val = h_val - collar_ring * 0.22 + head * dome * 0.20
+                            rivet_head = max(rivet_head, head)
+                            rivet_collar = max(rivet_collar, collar_ring)
+
+            height[i] = clamp01(h_val)
+
+            # Albedo (flat diffuse; hammered facets carried primarily by normal/roughness)
+            bronze_mix = lerp_rgb(iron_bronze, base_bronze, 0.35 + 0.65 * plate_rnd)
+            hammer_shade = (dimple - 0.035) * 110.0 + (forged_grain[i] - 0.5) * 12.0
+            metal_rgb = (
+                bronze_mix[0] + hammer_shade + bevel_band * 14.0,
+                bronze_mix[1] + hammer_shade * 0.85 + bevel_band * 11.0,
+                bronze_mix[2] + hammer_shade * 0.65 + bevel_band * 7.0,
+            )
+
+            # Verdigris patina pooling near seams and rivet collars
+            near_seam = 1.0 - smoothstep(0.004, 0.064, edge_dist)
+            near_rivet = clamp01(rivet_collar * 1.4)
+            patina_t = clamp01(
+                near_seam * smoothstep(0.36, 0.74, patina_noise[i]) * 0.68
+                + near_rivet * smoothstep(0.32, 0.70, patina_noise[i]) * 0.55
+                + smoothstep(0.72, 0.94, patina_noise[i]) * 0.22
+            )
+            verd_rgb = lerp_rgb(verdigris_col, verdigris_bright, smoothstep(0.45, 0.88, patina_noise[i]))
+            metal_rgb = lerp_rgb(metal_rgb, verd_rgb, patina_t)
+
+            col = lerp_rgb(seam_col, metal_rgb, seam_mask)
+            col = lerp_rgb(col, seam_col, rivet_collar * 0.85)
+            col = lerp_rgb(col, rivet_col, rivet_head)
+
+            p = i * 3
+            albedo[p] = clamp255(col[0])
+            albedo[p + 1] = clamp255(col[1])
+            albedo[p + 2] = clamp255(col[2])
+
+            # Roughness (normalized for .tres roughness = 0.42)
+            r_metal = 0.58 + (0.5 - forged_grain[i]) * 0.16 + (0.04 - dimple) * 1.2 - bevel_band * 0.16
+            r_metal = lerp(r_metal, 0.88, patina_t)
+            r_val = lerp(0.95, r_metal, seam_mask)
+            r_val = lerp(r_val, 0.36, rivet_head)
+            roughness[i] = clamp01(r_val)
+
+    return save_material_set(
+        "gothic_bronze",
+        albedo,
+        height,
+        roughness,
+        normal_strength=2.10,
+        ao_params=(1.35, 0.70, 0.44, 0.45),
+        size=size,
+    )
+
+
 def main() -> None:
     all_paths: list[Path] = []
     all_paths.extend(generate_island_stone())
     all_paths.extend(generate_bridge_deck())
     all_paths.extend(generate_turret_metal())
+    all_paths.extend(generate_island_moss_stone())
+    all_paths.extend(generate_altar_rune_stone())
+    all_paths.extend(generate_gothic_bronze())
     for p in all_paths:
         print(f"Generated {p.relative_to(ROOT_DIR)} ({p.stat().st_size} bytes)")
 

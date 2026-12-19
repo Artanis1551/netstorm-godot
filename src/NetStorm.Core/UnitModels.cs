@@ -221,11 +221,16 @@ public sealed class HarvesterUnit
 
 public sealed class HighPriestUnit
 {
+    public const float DefaultMaxHp = 120f;
+
     public HighPriestUnit(int id, int ownerId, GridCoord startPosition)
     {
         Id = id;
         OwnerId = ownerId;
         Position = startPosition;
+        MaxHp = DefaultMaxHp;
+        CurrentHp = MaxHp;
+        State = PriestState.Active;
     }
 
     public int Id { get; }
@@ -236,9 +241,50 @@ public sealed class HighPriestUnit
 
     public GridCoord? Destination { get; set; }
 
+    public float MaxHp { get; }
+
+    public float CurrentHp { get; private set; }
+
+    public PriestState State { get; private set; }
+
+    public int? CarriedByUnitId { get; private set; }
+
+    public void ApplyDamage(float amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        CurrentHp = MathF.Max(0f, CurrentHp - amount);
+        if (CurrentHp <= 0f && State == PriestState.Active)
+        {
+            State = PriestState.Stunned;
+        }
+    }
+
+    public void BeginCarry(int carrierUnitId)
+    {
+        State = PriestState.Carried;
+        CarriedByUnitId = carrierUnitId;
+    }
+
+    public void PlaceOnAltar(GridCoord altarCoord)
+    {
+        Position = altarCoord;
+        State = PriestState.OnAltar;
+        CarriedByUnitId = null;
+    }
+
+    public void CompleteSacrifice()
+    {
+        State = PriestState.Sacrificed;
+    }
+
     public bool TryConsecrateAtCurrentTile(IslandGrid grid)
     {
         ArgumentNullException.ThrowIfNull(grid);
+        if (State != PriestState.Active)
+        {
+            return false;
+        }
+
         return grid.TryConsecrateGeyser(Position, OwnerId);
     }
 }
