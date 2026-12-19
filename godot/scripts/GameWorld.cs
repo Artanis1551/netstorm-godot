@@ -15,6 +15,13 @@ public partial class GameWorld : Node3D
         Priest,
     }
 
+    private enum GameScreenState
+    {
+        MainMenu,
+        Playing,
+        Paused,
+    }
+
     private sealed class UnitVisualState
     {
         public required Node3D Node { get; init; }
@@ -115,18 +122,24 @@ public partial class GameWorld : Node3D
     private MeshInstance3D? _priestTargetMarker;
     private Camera3D? _camera;
     private CampaignUiController? _ui;
+    private StormAudioController? _audio;
+    private GameMenuController? _menus;
+    private TutorialTracker? _tutorial;
 
     private UnitVisualState? _playerPriest;
     private UnitVisualState? _enemyPriest;
 
     private Vector3 _cameraTarget = new(0.5f, 0f, -0.5f);
     private float _cameraDistance = 18.5f;
+    private float _cameraYawDeg = 45.0f;
     private float _simAccumulator;
     private float _visualTime;
     private int _nextTurretId = 1;
     private int _nextUnitId = 1;
+    private int _lastSacrificeLitRunes;
     private bool _missionEnded;
     private bool _requiredBlockerSpawned;
+    private GameScreenState _screenState = GameScreenState.MainMenu;
 
     private BuildMode _mode = BuildMode.Bridge;
     private int _turretIndex;
@@ -183,7 +196,193 @@ public partial class GameWorld : Node3D
         _worldRoot.AddChild(_priestTargetMarker);
 
         SetupUi();
-        LoadMission(_mission);
+        SetupAudioAndMenus();
+        LoadMission(_mission, showBriefing: false);
+        EnterMainMenu();
+    }
+
+    private void SetupAudioAndMenus()
+    {
+        _audio = new StormAudioController { Name = "StormAudio" };
+        AddChild(_audio);
+        _audio.Initialize();
+        ApplyDisplayAndVfxSettings(_audio.Settings, forceWindowed: false);
+
+        _menus = new GameMenuController { Name = "GameMenus" };
+        AddChild(_menus);
+        _menus.Initialize(_audio.Settings);
+
+        _menus.UiSoundRequested += sfx => _audio?.PlaySfx(sfx, volumeDbOffset: -3f, pitchJitter: true);
+        _menus.SettingsChanged += settings =>
+        {
+            _audio?.SetSettings(settings);
+            ApplyDisplayAndVfxSettings(settings);
+        };
+
+        _menus.StartEarlyMissionsRequested += () =>
+        {
+            CampaignMission t1 = CampaignCatalog.GetById(1) ?? CampaignCatalog.All[0];
+            StartPlayMission(t1, showBriefing: true);
+        };
+
+        _menus.ContinueCampaignRequested += () =>
+        {
+            CampaignMission next = FindNextCampaignMission();
+            StartPlayMission(next, showBriefing: true);
+        };
+
+        _menus.OpenCampaignArchivesRequested += () =>
+        {
+            _menus.HideMainMenu();
+            _menus.HidePauseMenu();
+            _ui?.SetCampaignMapVisible(true);
+        };
+
+        _menus.StartSkirmishRequested += () =>
+        {
+            CampaignMission c1 = CampaignCatalog.GetById(3) ?? CampaignCatalog.All[0];
+            StartPlayMission(c1, showBriefing: false);
+            TriggerSkirmishShowcase();
+        };
+
+        _menus.ResumeGameRequested += ResumeFromPause;
+        _menus.RestartMissionRequested += () => StartPlayMission(_mission, showBriefing: false);
+        _menus.ReturnToMainMenuRequested += EnterMainMenu;
+        _menus.QuitGameRequested += () => GetTree().Quit();
+
+        _menus.BriefingDismissed += () =>
+        {
+            _menus.HideMissionBriefing();
+            _screenState = GameScreenState.Playing;
+            _menus.UpdateTutorial(_tutorial);
+            PushHudSnapshot();
+        };
+
+        _menus.SkipTutorialRequested += () =>
+        {
+            _tutorial?.Skip();
+            _menus.UpdateTutorial(_tutorial);
+            _statusMessage = "Tutorial guide skipped";
+            PushHudSnapshot();
+        };
+    }
+
+    private void ApplyDisplayAndVfxSettings(GameAudioSettings settings, bool forceWindowed = true)
+    {
+        StormVfxController.SetHighVfxEnabled(this, settings.HighVfxEnabled);
+        if (!settings.Fullscreen && !forceWindowed)
+        {
+            return;
+        }
+        DisplayServer.WindowMode desired = settings.Fullscreen
+            ? DisplayServer.WindowMode.Fullscreen
+            : DisplayServer.WindowMode.Windowed;
+        if (DisplayServer.WindowGetMode() != desired)
+        {
+            DisplayServer.WindowSetMode(desired);
+        }
+    }
+
+    private CampaignMission FindNextCampaignMission()
+    {
+        if (_ui is not null)
+        {
+            foreach (CampaignMission m in CampaignCatalog.All)
+            {
+                if (!_ui.CompletedMissionIds.Contains(m.Id))
+                {
+                    return m;
+                }
+            }
+        }
+        return CampaignCatalog.GetById(3) ?? CampaignCatalog.All[0];
+    }
+
+    private void EnterMainMenu()
+    {
+        _screenState = GameScreenState.MainMenu;
+        _ui?.SetCampaignMapVisible(false);
+        _ui?.HideOutcomeModal();
+        _ui?.SetHudVisible(false);
+        _menus?.HidePauseMenu();
+        _menus?.HideOptions();
+        _menus?.HideMissionBriefing();
+        _menus?.UpdateTutorial(null);
+        _audio?.PlayMenuMusic();
+
+        int completed = _ui?.CompletedMissionIds.Count ?? 0;
+        bool trainingDone = _ui is not null &&
+                            _ui.CompletedMissionIds.Contains(1) &&
+                            _ui.CompletedMissionIds.Contains(2);
+        _menus?.ShowMainMenu(FindNextCampaignMission(), completed, CampaignCatalog.All.Count, trainingDone);
+    }
+
+    private void StartPlayMission(CampaignMission mission, bool showBriefing)
+    {
+        _screenState = GameScreenState.Playing;
+        _cameraYawDeg = 45.0f;
+        _menus?.HideMainMenu();
+        _menus?.HidePauseMenu();
+        _menus?.HideOptions();
+        _ui?.SetCampaignMapVisible(false);
+        _ui?.SetHudVisible(true);
+        _audio?.PlayBattleMusic();
+        LoadMission(mission, showBriefing);
+    }
+
+    private void TogglePauseMenu()
+    {
+        if (_screenState == GameScreenState.Playing)
+        {
+            _screenState = GameScreenState.Paused;
+            _menus?.ShowPauseMenu(_mission);
+        }
+        else if (_screenState == GameScreenState.Paused)
+        {
+            ResumeFromPause();
+        }
+    }
+
+    private void ResumeFromPause()
+    {
+        _menus?.HideOptions();
+        _menus?.HidePauseMenu();
+        _screenState = GameScreenState.Playing;
+    }
+
+    private void RecordTutorialEvent(TutorialEvent ev)
+    {
+        if (_tutorial is not { IsActive: true })
+        {
+            return;
+        }
+
+        if (_tutorial.RecordEvent(ev))
+        {
+            _audio?.PlaySfx("sfx_geyser_consecrate", volumeDbOffset: -4f, pitchJitter: false);
+            _menus?.UpdateTutorial(_tutorial);
+            if (_tutorial.IsCompleted)
+            {
+                _statusMessage = $"War College Lesson Complete: {_mission.Code}!";
+            }
+            else if (_tutorial.CurrentStep is { } nextStep)
+            {
+                _statusMessage = $"Step {nextStep.Index + 1}/{_tutorial.TotalCount}: {nextStep.Title}";
+            }
+            PushHudSnapshot();
+        }
+    }
+
+    private void CenterCameraOnTemple()
+    {
+        GridCoord? temple = FindFirstTile(t => t.Kind == TileKind.Temple && t.OwnerId == PlayerOwnerId);
+        _cameraTarget = temple is GridCoord tc ? new Vector3(tc.X, 0f, tc.Y) : ComputeMapCenter();
+        _cameraYawDeg = 45.0f;
+        UpdateCameraTransform();
+        _audio?.PlaySfx("sfx_priest_command", volumeDbOffset: -3f);
+        _statusMessage = "Centered on Temple [F4]";
+        RecordTutorialEvent(TutorialEvent.CameraMovedOrCentered);
+        PushHudSnapshot();
     }
 
     private void SetupUi()
@@ -237,27 +436,48 @@ public partial class GameWorld : Node3D
             CampaignMission? target = CampaignCatalog.GetById(missionId);
             if (target is not null)
             {
-                _ui.SetCampaignMapVisible(false);
-                LoadMission(target);
+                StartPlayMission(target, showBriefing: true);
             }
         };
 
-        _ui.SkirmishDemoRequested += TriggerSkirmishShowcase;
-        _ui.RetryMissionRequested += () => LoadMission(_mission);
+        _ui.SkirmishDemoRequested += () =>
+        {
+            if (_screenState != GameScreenState.Playing)
+            {
+                CampaignMission c1 = CampaignCatalog.GetById(3) ?? CampaignCatalog.All[0];
+                StartPlayMission(c1, showBriefing: false);
+            }
+            TriggerSkirmishShowcase();
+        };
+        _ui.PauseMenuRequested += TogglePauseMenu;
+        _ui.CampaignMapClosed += () =>
+        {
+            if (_screenState == GameScreenState.MainMenu)
+            {
+                EnterMainMenu();
+            }
+            else if (_screenState == GameScreenState.Paused)
+            {
+                _menus?.ShowPauseMenu(_mission);
+            }
+        };
+        _ui.RetryMissionRequested += () => StartPlayMission(_mission, showBriefing: false);
         _ui.NextMissionRequested += () =>
         {
             CampaignMission? next = CampaignCatalog.GetNext(_mission.Id);
             if (next is not null)
             {
-                LoadMission(next);
+                StartPlayMission(next, showBriefing: true);
             }
         };
     }
 
-    private void LoadMission(CampaignMission mission)
+    private void LoadMission(CampaignMission mission, bool showBriefing = false)
     {
         _mission = mission;
         _missionEnded = false;
+        _lastSacrificeLitRunes = 0;
+        _tutorial = TutorialTracker.CreateForMission(mission.Id);
         _ui?.HideOutcomeModal();
 
         ClearDynamicNodes();
@@ -331,6 +551,17 @@ public partial class GameWorld : Node3D
         _statusMessage = $"[{mission.Code}] {mission.Title}";
         UpdateGhostPreview();
         PushHudSnapshot();
+
+        if (showBriefing)
+        {
+            _menus?.UpdateTutorial(null);
+            _menus?.ShowMissionBriefing(mission, hasTutorial: _tutorial.IsActive);
+        }
+        else if (_screenState == GameScreenState.Playing)
+        {
+            _menus?.HideMissionBriefing();
+            _menus?.UpdateTutorial(_tutorial);
+        }
     }
 
     private void ClearDynamicNodes()
@@ -434,7 +665,9 @@ public partial class GameWorld : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_ui?.IsCampaignMapOpen == true)
+        if (_screenState != GameScreenState.Playing ||
+            _ui?.IsCampaignMapOpen == true ||
+            _menus?.IsBlockingGameplayInput == true)
         {
             return;
         }
@@ -456,6 +689,21 @@ public partial class GameWorld : Node3D
         float dt = (float)delta;
         _visualTime += dt;
 
+        if (_screenState == GameScreenState.MainMenu)
+        {
+            // Gently orbit around the live 3D floating islands behind the Main Menu
+            _cameraYawDeg = 45.0f + Mathf.Sin(_visualTime * 0.14f) * 26.0f;
+            _cameraDistance = 17.0f;
+            UpdateCameraTransform();
+            UpdateWhirligigsAndBalloons(dt);
+            return;
+        }
+
+        if (_screenState == GameScreenState.Paused || _menus?.IsBlockingGameplayInput == true)
+        {
+            return;
+        }
+
         UpdateCameraPan(dt);
         UpdateUnitMovement(dt);
         UpdateTurretAiming(dt);
@@ -467,12 +715,40 @@ public partial class GameWorld : Node3D
     {
         switch (@event)
         {
-            case InputEventKey key when key.Pressed && !key.Echo && key.Keycode == Key.M:
+            case InputEventKey key when key.Pressed && !key.Echo && key.Keycode == Key.Escape:
+                if (_menus?.IsOptionsOpen == true)
+                {
+                    _menus.HideOptions();
+                }
+                else if (_ui?.IsCampaignMapOpen == true)
+                {
+                    _ui.SetCampaignMapVisible(false);
+                }
+                else if (_menus?.IsBriefingOpen == true)
+                {
+                    _menus.HideMissionBriefing();
+                    _screenState = GameScreenState.Playing;
+                    _menus.UpdateTutorial(_tutorial);
+                }
+                else if (_screenState != GameScreenState.MainMenu)
+                {
+                    TogglePauseMenu();
+                }
+                return;
+
+            case InputEventKey key when key.Pressed && !key.Echo && key.Keycode == Key.Space && _menus?.IsBriefingOpen == true:
+                _menus.HideMissionBriefing();
+                _screenState = GameScreenState.Playing;
+                _menus.UpdateTutorial(_tutorial);
+                _audio?.PlaySfx("sfx_ui_click", -3f, pitchJitter: false);
+                return;
+
+            case InputEventKey key when key.Pressed && !key.Echo && key.Keycode == Key.M && _screenState != GameScreenState.MainMenu && _menus?.IsOptionsOpen != true && _menus?.IsBriefingOpen != true:
                 _ui?.ToggleCampaignMap();
                 return;
 
             case InputEventMouseMotion motion:
-                if (_ui?.IsCampaignMapOpen == true)
+                if (_screenState != GameScreenState.Playing || _ui?.IsCampaignMapOpen == true || _menus?.IsBlockingGameplayInput == true)
                 {
                     return;
                 }
@@ -485,7 +761,7 @@ public partial class GameWorld : Node3D
                 break;
 
             case InputEventMouseButton button when button.Pressed:
-                if (_ui?.IsCampaignMapOpen == true)
+                if (_screenState != GameScreenState.Playing || _ui?.IsCampaignMapOpen == true || _menus?.IsBlockingGameplayInput == true)
                 {
                     return;
                 }
@@ -510,7 +786,7 @@ public partial class GameWorld : Node3D
                 break;
 
             case InputEventKey key when key.Pressed && !key.Echo:
-                if (_ui?.IsCampaignMapOpen == true)
+                if (_screenState != GameScreenState.Playing || _ui?.IsCampaignMapOpen == true || _menus?.IsBlockingGameplayInput == true)
                 {
                     return;
                 }
@@ -642,10 +918,12 @@ public partial class GameWorld : Node3D
             if (tick.DidFire && targetCoord is GridCoord hitCoord)
             {
                 SpawnLightningArc(turret.Instance.Coord, hitCoord, turret.Instance.Spec.Kind);
+                _audio?.PlaySfx("sfx_cannon_fire", volumeDbOffset: -5.5f);
 
                 if (targetTurret is not null)
                 {
                     targetTurret.Instance.ApplyDamage(turret.Instance.Spec.Damage);
+                    _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
                     if (targetTurret.Instance.IsDestroyed)
                     {
                         destroyedNow.Add(targetTurret);
@@ -654,9 +932,15 @@ public partial class GameWorld : Node3D
                 else if (targetUnit?.Priest is HighPriestUnit hitPriest && hitPriest.State == PriestState.Active)
                 {
                     hitPriest.ApplyDamage(turret.Instance.Spec.Damage);
+                    _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
                     if (hitPriest.State == PriestState.Stunned)
                     {
                         AddStunRing(targetUnit);
+                        _audio?.PlaySfx("sfx_priest_stun", volumeDbOffset: -2f);
+                        if (hitPriest.OwnerId == EnemyOwnerId)
+                        {
+                            RecordTutorialEvent(TutorialEvent.EnemyPriestStunned);
+                        }
                         _statusMessage = hitPriest.OwnerId == EnemyOwnerId
                             ? "Enemy High Priest STUNNED! Golem moving to capture!"
                             : "Your High Priest was stunned!";
@@ -668,6 +952,7 @@ public partial class GameWorld : Node3D
                          hitTile.OwnerId != 0 &&
                          hitTile.OwnerId != turret.Instance.OwnerId)
                 {
+                    _audio?.PlaySfx("sfx_turret_hit", volumeDbOffset: -7.5f);
                     List<TurretInstance> allInstances = _turrets.Select(t => t.Instance).ToList();
                     if (CombatSystem.DamageBridge(_grid, _bridgeHp, hitCoord, turret.Instance.Spec.Damage, allInstances, out CollapseResult collapse))
                     {
@@ -686,6 +971,7 @@ public partial class GameWorld : Node3D
                             }
                         }
 
+                        _audio?.PlaySfx("sfx_bridge_collapse", volumeDbOffset: -2.5f);
                         SyncAStarFromGrid();
                         _statusMessage = collapse.CollapsedBridges.Count > 0
                             ? $"Bridge severed! {collapse.CollapsedBridges.Count} disconnected tiles collapsed"
@@ -709,9 +995,15 @@ public partial class GameWorld : Node3D
         if (_activeSacrifice is not null)
         {
             bool completed = _activeSacrifice.Ritual.Tick(dt);
+            if (_activeSacrifice.Ritual.LitRunes > _lastSacrificeLitRunes)
+            {
+                _lastSacrificeLitRunes = _activeSacrifice.Ritual.LitRunes;
+                _audio?.PlaySfx("sfx_sacrifice_rune", volumeDbOffset: -1.5f, pitchJitter: false);
+            }
             _activeSacrifice.Material.SetShaderParameter("progress", Math.Max(0.25f, _activeSacrifice.Ritual.OverallProgress));
             if (completed)
             {
+                RecordTutorialEvent(TutorialEvent.SacrificeCompleted);
                 CompleteMissionVictory();
             }
         }
@@ -875,12 +1167,14 @@ public partial class GameWorld : Node3D
 
         if (_mission.TargetStormPowerGoal > 0 && _economy.GetPower(PlayerOwnerId) >= _mission.TargetStormPowerGoal)
         {
+            RecordTutorialEvent(TutorialEvent.StormPowerGoalReached);
             CompleteMissionVictory();
             return;
         }
 
         if (_enemyPriest?.Priest is { State: PriestState.Sacrificed })
         {
+            RecordTutorialEvent(TutorialEvent.SacrificeCompleted);
             CompleteMissionVictory();
             return;
         }
@@ -889,6 +1183,7 @@ public partial class GameWorld : Node3D
             !_turrets.Any(t => !t.Instance.IsDestroyed && t.Instance.OwnerId == PlayerOwnerId && t.Instance.Spec.Kind == TurretKind.SunBlocker))
         {
             _missionEnded = true;
+            _audio?.PlaySfx("sfx_defeat_toll", volumeDbOffset: -1f, pitchJitter: false);
             _ui?.ShowDefeat(_mission, "Your vital Sun Blocker barricade was destroyed!");
             return;
         }
@@ -896,6 +1191,7 @@ public partial class GameWorld : Node3D
         if (_playerPriest?.Priest is { State: PriestState.Sacrificed })
         {
             _missionEnded = true;
+            _audio?.PlaySfx("sfx_defeat_toll", volumeDbOffset: -1f, pitchJitter: false);
             _ui?.ShowDefeat(_mission, "Your High Priest was sacrificed to the Furies!");
         }
     }
@@ -907,6 +1203,7 @@ public partial class GameWorld : Node3D
             return;
         }
         _missionEnded = true;
+        _audio?.PlaySfx("sfx_victory_fanfare", volumeDbOffset: -1f, pitchJitter: false);
         _ui?.MarkMissionCompleted(_mission.Id);
         _ui?.ShowVictory(_mission);
         _statusMessage = $"Victory! Completed {_mission.Code}: {_mission.Title}";
@@ -958,6 +1255,7 @@ public partial class GameWorld : Node3D
         {
             _cameraTarget += pan.Normalized() * (11.0f * dt);
             UpdateCameraTransform();
+            RecordTutorialEvent(TutorialEvent.CameraMovedOrCentered);
         }
     }
 
@@ -1014,6 +1312,8 @@ public partial class GameWorld : Node3D
                 {
                     SpawnTileVisual(dest, tile);
                     SyncAStarFromGrid();
+                    _audio?.PlaySfx("sfx_geyser_consecrate", volumeDbOffset: -2f, pitchJitter: false);
+                    RecordTutorialEvent(TutorialEvent.GeyserConsecrated);
                     _statusMessage = $"Consecrated geyser at {dest}!";
                     PushHudSnapshot();
                 }
@@ -1117,6 +1417,10 @@ public partial class GameWorld : Node3D
                 TriggerSkirmishShowcase();
                 break;
 
+            case Key.F4:
+                CenterCameraOnTemple();
+                break;
+
             case Key.R:
                 if (_mode == BuildMode.Bridge)
                 {
@@ -1176,6 +1480,8 @@ public partial class GameWorld : Node3D
     {
         _rotationTurns = (_rotationTurns + 1) % 4;
         _statusMessage = $"Rotated {_rotationTurns * 90}°";
+        _audio?.PlaySfx("sfx_bridge_rotate", volumeDbOffset: -3f);
+        RecordTutorialEvent(TutorialEvent.BridgeRotated);
         UpdateGhostPreview();
         PushHudSnapshot();
     }
@@ -1203,6 +1509,12 @@ public partial class GameWorld : Node3D
             }
             _bridgeHand.ConsumeSelectedAndDraw();
             SyncAStarFromGrid();
+            _audio?.PlaySfx("sfx_bridge_place", volumeDbOffset: -1.5f);
+            RecordTutorialEvent(TutorialEvent.BridgePlaced);
+        }
+        else
+        {
+            _audio?.PlaySfx("sfx_bridge_invalid", volumeDbOffset: -3f);
         }
 
         UpdateGhostPreview();
@@ -1214,6 +1526,7 @@ public partial class GameWorld : Node3D
         if (!_mission.PlayerUnlockedTurrets.Contains(CurrentTurretKind))
         {
             _statusMessage = $"{CurrentTurretKind} locked in this mission";
+            _audio?.PlaySfx("sfx_bridge_invalid", volumeDbOffset: -3f);
             PushHudSnapshot();
             return;
         }
@@ -1231,6 +1544,16 @@ public partial class GameWorld : Node3D
         if (result.IsValid)
         {
             SpawnTurretVisual(_hoverAnchor, PlayerOwnerId, CurrentTurretKind);
+            _audio?.PlaySfx("sfx_build_turret", volumeDbOffset: -1.5f);
+            RecordTutorialEvent(TutorialEvent.TurretBuilt);
+            if (CurrentTurretKind == TurretKind.Altar)
+            {
+                RecordTutorialEvent(TutorialEvent.AltarBuilt);
+            }
+        }
+        else
+        {
+            _audio?.PlaySfx("sfx_bridge_invalid", volumeDbOffset: -3f);
         }
 
         UpdateGhostPreview();
@@ -1289,6 +1612,8 @@ public partial class GameWorld : Node3D
 
         GridCoord spawn = FindFirstTile(t => t.Kind == TileKind.Temple && t.OwnerId == PlayerOwnerId) ?? new GridCoord(-4, 0);
         SpawnGolem(PlayerOwnerId, spawn, bobPhase: _visualTime);
+        _audio?.PlaySfx("sfx_build_turret", volumeDbOffset: -2f);
+        RecordTutorialEvent(TutorialEvent.GolemSummoned);
         _statusMessage = "Summoned stone Golem!";
         PushHudSnapshot();
     }
@@ -1448,6 +1773,7 @@ public partial class GameWorld : Node3D
         if (_playerPriest?.Priest is null || !IsReachableByPriest(destination))
         {
             _statusMessage = $"Destination {destination} unreachable";
+            _audio?.PlaySfx("sfx_bridge_invalid", volumeDbOffset: -3f);
             PushHudSnapshot();
             return;
         }
@@ -1459,6 +1785,7 @@ public partial class GameWorld : Node3D
             _priestTargetMarker.Visible = true;
             _priestTargetMarker.Position = new Vector3(destination.X, 0.08f, destination.Y);
         }
+        _audio?.PlaySfx("sfx_priest_command", volumeDbOffset: -2f);
         _statusMessage = $"High Priest moving to {destination}";
         UpdateGhostPreview();
         PushHudSnapshot();
@@ -1579,7 +1906,7 @@ public partial class GameWorld : Node3D
         }
 
         float pitchRad = Mathf.DegToRad(44.0f);
-        float yawRad = Mathf.DegToRad(45.0f);
+        float yawRad = Mathf.DegToRad(_cameraYawDeg);
         float horiz = _cameraDistance * Mathf.Cos(pitchRad);
         Vector3 offset = new(
             horiz * Mathf.Sin(yawRad),

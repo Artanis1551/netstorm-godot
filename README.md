@@ -8,16 +8,17 @@ See [docs/technical-agentic-guide.md](docs/technical-agentic-guide.md) for the f
 
 ## Current Status
 
-Playable modernized vertical slice featuring the **realistic high-detail hybrid overhaul** (local RTX 4070 TRELLIS + sculpted Blender + 2K seamless AI PBR), core *NetStorm* mechanics, and the 12-mission Nimbus Campaign:
-- **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid` (with `TileKind.Temple` & `TryConsecrateGeyser`), `GridPathfinder`, `BridgePiece` / `BridgePlacementValidator`, `BridgeHand` (3-slot randomized Tetris hand), `StormEconomy`, `HarvesterUnit` (with path-reachability check), `HighPriestUnit`, `FuryAlignment`, `TurretStateMachine`, 11-entry `TurretCatalog` (with HP & Rain Tower self-regen), `TurretInstance`, `TurretPlacementValidator`, `CombatSystem` (bridge damage, severing & cascading collapse of disconnected bridges/turrets), `SacrificeSystem` (5-rune Altar ritual), `EnemyAiController` (multi-profile autonomous AI), and `CampaignCatalog` (12 missions across Training + Campaigns 1–3).
-- **`tests/NetStorm.Core.Tests/`**: **39 passing xUnit tests** covering bridge math, placement validation, dynamic pathfinding, Harvester/Priest unit loops, Storm Power economy ticks, combat & bridge-severing cascades, 5-rune Altar sacrifice rituals, enemy AI behavior, and campaign catalog invariants.
+Playable modernized vertical slice featuring the **authentic *NetStorm* game shell** (live-3D Main Menu, atmospheric procedural music/SFX, Nimbian War College tutorials, Pause/Options), the **realistic high-detail hybrid overhaul** (local RTX 4070 TRELLIS + sculpted Blender + 2K seamless AI PBR), core *NetStorm* mechanics, and the 12-mission Nimbus Campaign:
+- **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid` (with `TileKind.Temple` & `TryConsecrateGeyser`), `GridPathfinder`, `BridgePiece` / `BridgePlacementValidator`, `BridgeHand` (3-slot randomized Tetris hand), `StormEconomy`, `HarvesterUnit` (with path-reachability check), `HighPriestUnit`, `FuryAlignment`, `TurretStateMachine`, 11-entry `TurretCatalog` (with HP & Rain Tower self-regen), `TurretInstance`, `TurretPlacementValidator`, `CombatSystem` (bridge damage, severing & cascading collapse of disconnected bridges/turrets), `SacrificeSystem` (5-rune Altar ritual), `EnemyAiController` (multi-profile autonomous AI), `CampaignCatalog` (12 missions across Training + Campaigns 1–3), and `TutorialTracker` (interactive Nimbian War College step progression for `T1` & `T2`).
+- **`tests/NetStorm.Core.Tests/`**: **46 passing xUnit tests** covering bridge math, placement validation, dynamic pathfinding, Harvester/Priest unit loops, Storm Power economy ticks, combat & bridge-severing cascades, 5-rune Altar sacrifice rituals, enemy AI behavior, campaign catalog invariants, and `TutorialTracker` progression.
+- **`tools/audio/` & `godot/assets/audio/`**: Pure Python stdlib synthesizer (`generate_netstorm_audio.py`) creating **18 deterministic 22,050 Hz 16-bit PCM mono WAV files** (`2.1M` total): 3 seamless click-free loops (`bgm_nimbus_menu`, `bgm_battle_storm`, `amb_sky_wind`) and 15 crisp UI/combat/ritual SFX wired via `StormAudioController.cs` (persisted to `user://settings.json`).
 - **`tools/blender/` & `tools/trellis/`**: **19 high-detail `.glb` models** (`godot/assets/models/`, `21 MB` total, all grounded `min_z = 0.0`):
   - **3 sculpted modular tiles** via `generate_starter_assets.py` (`island_tile` 2,352t, `bridge_tile` 3,052t w/ raised cobble seams & vaulted gothic bronze trim, `geyser_pedestal` 1,688t w/ curved containment claws).
   - **8 sculpted high-detail mechanical turrets & fortifications** via `generate_high_detail_turrets.py` (`turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `crossbow`, `whirlibase`, `sun_blocker` — `3,440`–`6,240` tris each).
   - **8 local RTX 4070 Microsoft TRELLIS hero models** via `trellis batch` (`batch_generate.py` CPU-staged for 12 GB VRAM) → `normalize_trellis_glbs.py` (`temple`, `altar`, `sun_workshop`, `unit_high_priest`, `golem`, `unit_harvester`, `whirligig`, `sun_balloon` — `1024×1024` baked JPEG PBR textures).
   - **Cycles GPU (`OPTIX` / RTX 4070)** showcases: `render_cycles_netstorm_v3.py` (`2.89s`, 96 samples) & legacy `render_cycles_netstorm_v2.py` / `render_cycles_showcase.py`.
 - **`tools/textures/` & `godot/assets/`**: **6 seamless `2048×2048` AI PBR material sets** (`island_moss_stone`, `island_stone`, `bridge_deck`, `altar_rune_stone`, `gothic_bronze`, `turret_metal` — 30 maps: `albedo`, `normal`, `roughness`, `ao`, `height`) built by `build_realistic_pbr_2k.py` and bundled into `godot/assets/materials/*.tres` (world-triplanar on islands/cliffs; deep parallax heightmaps on UV-mapped bridges/structures/metals), plus **7 custom `.gdshader` shaders** (`cloud_abyss`, `cloud_mist_layer`, `storm_geyser`, `bridge_ghost`, `lightning_arc`, `sacrifice_beam`, `bridge_dissolve`) and local **ComfyUI CUDA** workflow.
-- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with **RTX 4070 Vulkan Forward+** GI/VFX (`StormVfxController`: SDFGI, SSAO, SSIL, volumetric fog, HDR bloom, dual-layer parallax storm clouds with sheet-lightning, GPU geyser/mist/impact-spark particles), exterior-only faction cliff rims & unit base rings, `CampaignUiController` gothic-bronze HUD & **12-mission Campaign Map** (`M`, persisted to `user://campaign_progress.json`), 3-slot Bridge Hand, tech-unlocked 11-item Build Dock, `AStarGrid2D` pathfinding, Golem Priest capture → 5-rune Altar sacrifice vortex, live enemy bridge severing + cascading collapse, orbiting Whirligigs, drifting Sun Balloons, and `K` Skirmish & Sacrifice showcase.
+- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with **RTX 4070 Vulkan Forward+** GI/VFX (`StormVfxController`: SDFGI, SSAO, SSIL, volumetric fog, HDR bloom, live VFX toggle, dual-layer parallax storm clouds with sheet-lightning, GPU geyser/mist/impact-spark particles), `GameMenuController` (**Main Menu** over live orbiting 3D islands, **Mission Briefing Scroll**, **Nimbian War College** interactive tutorial overlay, **Pause Menu**, **Options & Controls** modal w/ persistent `user://settings.json`), `CampaignUiController` gothic-bronze HUD & **12-mission Campaign Map** (`M`, persisted to `user://campaign_progress.json`), 3-slot Bridge Hand, tech-unlocked 11-item Build Dock, `AStarGrid2D` pathfinding, Golem Priest capture → 5-rune Altar sacrifice vortex, live enemy bridge severing + cascading collapse, orbiting Whirligigs, drifting Sun Balloons, `F4` Center-on-Temple, and `K` Skirmish & Sacrifice showcase.
 
 ### Quick Start (Build, Test & Run)
 
@@ -25,6 +26,9 @@ Playable modernized vertical slice featuring the **realistic high-detail hybrid 
 # Build all C# projects and run simulation tests
 dotnet build NetStorm.sln
 dotnet test tests/NetStorm.Core.Tests/NetStorm.Core.Tests.csproj
+
+# Regenerate procedural atmospheric music, wind ambience, and 15 SFX WAVs (Python stdlib only)
+python3 tools/audio/generate_netstorm_audio.py
 
 # Rebuild seamless 2048x2048 PBR maps from raw AI sources (pure Python + Pillow)
 python3 tools/textures/build_realistic_pbr_2k.py
@@ -52,23 +56,23 @@ godot --path godot
 
 > **TRELLIS 12 GB VRAM Tuning:** Single-asset generation uses `ATTN_BACKEND=xformers`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `--simplify 0.95`, and `--texture-size 512`. `trellis batch` stages inactive sub-models on CPU between pipeline stages and drops `slat_decoder_rf`, allowing full `1024×1024` baked PBR textures cleanly in ~20–27s per asset on an RTX 4070. Raw AI intermediates (`tools/textures/ai_sources/`, `tools/trellis/concepts/`, `tools/trellis/raw_glbs/`) are gitignored.
 
-**Controls:** `B` Bridge · `T` Build · `P` Priest · `G` Train Golem · `M` Campaign Map · `K` Skirmish & Sacrifice showcase · `1`–`3` Bridge Hand · `R`/`RMB` Rotate 90° · `Tab` Cycle · `LMB` Act/Place · `WASD`/Arrows Pan · Wheel Zoom.
+**Controls:** `F4` Center on Temple · `Esc` Pause / Back · `B` Bridge · `T` Build · `P` Priest · `G` Train Golem · `M` Campaign Map · `K` Skirmish & Sacrifice showcase · `1`–`3` Bridge Hand · `R`/`RMB` Rotate 90° · `Tab` Cycle · `LMB` Act/Place · `WASD`/Arrows Pan · Wheel Zoom.
 
 ## Progress Screenshots
 
-Captured fullscreen at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)** and **Blender 5.3.1 Cycles GPU (`OPTIX`, `2.89s`, 96 samples)**:
+Captured at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)** and **Blender 5.3.1 Cycles GPU (`OPTIX`, `2.89s`, 96 samples)**:
+
+| Main Menu (Live 3D Nimbus Backdrop) | Nimbian War College Tutorial (`T1`) |
+| :---: | :---: |
+| ![Main Menu](docs/screenshots/16_main_menu_nimbus.png) | ![Tutorial War College](docs/screenshots/17_tutorial_war_college.png) |
+
+| Mission Briefing Scroll (`[T1]`) | Options, Audio & Controls (`Esc`) |
+| :---: | :---: |
+| ![Mission Briefing](docs/screenshots/19_mission_briefing_scroll.png) | ![Options and Controls](docs/screenshots/18_pause_and_options.png) |
 
 | Cycles GPU (`OPTIX`) v3 Realistic Diorama | Close-Up Heroes & 2K Parallax Bridges |
 | :---: | :---: |
 | ![Cycles v3 Realistic Diorama](docs/screenshots/12_cycles_realistic_netstorm.png) | ![Close-Up Heroes](docs/screenshots/14_realistic_closeup_heroes.png) |
-
-| Live Battle & 5-Rune Altar Sacrifice (`K`) | Campaign Overview (`[C1-1] The War Begins`) |
-| :---: | :---: |
-| ![Live Battle and Sacrifice](docs/screenshots/15_realistic_battle_and_sacrifice.png) | ![Realistic Campaign Overview](docs/screenshots/13_realistic_campaign_overview.png) |
-
-| 8 Local RTX 4070 TRELLIS Hero Models | 12-Mission Campaign Archives (`M`) |
-| :---: | :---: |
-| ![TRELLIS Hero Lineup](docs/screenshots/12a_realistic_trellis_lineup.png) | ![Campaign Map Overlay](docs/screenshots/10_campaign_map_overlay.png) |
 
 ---
 

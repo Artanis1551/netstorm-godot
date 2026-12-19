@@ -79,6 +79,8 @@ public partial class CampaignUiController : CanvasLayer
     public event Action<TurretKind>? TurretSelected;
     public event Action<int>? MissionStartRequested;      // mission Id 1..12
     public event Action? SkirmishDemoRequested;
+    public event Action? PauseMenuRequested;
+    public event Action? CampaignMapClosed;
     public event Action? RetryMissionRequested;
     public event Action? NextMissionRequested;
 
@@ -115,6 +117,7 @@ public partial class CampaignUiController : CanvasLayer
     private int _currentMissionId = -1;
 
     private Control? _rootControl;
+    private PanelContainer? _topMissionBar;
     private PanelContainer? _bottomDock;
 
     // Top bar controls
@@ -175,7 +178,7 @@ public partial class CampaignUiController : CanvasLayer
         }
 
         _initialized = true;
-        Layer = 10;
+        Layer = 15;
         Name = "CampaignUiLayer";
 
         LoadProgress();
@@ -205,6 +208,18 @@ public partial class CampaignUiController : CanvasLayer
         UpdateBottomDock(snapshot);
     }
 
+    public void SetHudVisible(bool visible)
+    {
+        if (_topMissionBar is not null)
+        {
+            _topMissionBar.Visible = visible;
+        }
+        if (_bottomDock is not null)
+        {
+            _bottomDock.Visible = visible;
+        }
+    }
+
     public void ToggleCampaignMap()
     {
         SetCampaignMapVisible(!IsCampaignMapOpen);
@@ -222,10 +237,15 @@ public partial class CampaignUiController : CanvasLayer
             return;
         }
 
+        bool wasOpen = _campaignBackdrop.Visible;
         _campaignBackdrop.Visible = visible;
         if (visible)
         {
             RefreshCampaignMapState();
+        }
+        else if (wasOpen)
+        {
+            CampaignMapClosed?.Invoke();
         }
     }
 
@@ -385,6 +405,7 @@ public partial class CampaignUiController : CanvasLayer
             OffsetTop = 8f,
             OffsetBottom = 66f,
         };
+        _topMissionBar = topBar;
         topBar.AddThemeStyleboxOverride("panel", CreatePanelStyle(PanelSlateBg, AntiqueBronze, 2, 8, 12, 6));
         parent.AddChild(topBar);
 
@@ -529,9 +550,13 @@ public partial class CampaignUiController : CanvasLayer
         campaignBtn.Pressed += ToggleCampaignMap;
         actionButtons.AddChild(campaignBtn);
 
-        Button skirmishBtn = CreateActionButton("Skirmish [K]", 98f, 34f, 12);
+        Button skirmishBtn = CreateActionButton("Skirmish [K]", 94f, 34f, 12);
         skirmishBtn.Pressed += () => SkirmishDemoRequested?.Invoke();
         actionButtons.AddChild(skirmishBtn);
+
+        Button menuBtn = CreateActionButton("Menu [Esc]", 86f, 34f, 12);
+        menuBtn.Pressed += () => PauseMenuRequested?.Invoke();
+        actionButtons.AddChild(menuBtn);
     }
 
     private void BuildBottomBuildDock(Control parent)

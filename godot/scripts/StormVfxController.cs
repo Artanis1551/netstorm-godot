@@ -91,6 +91,22 @@ public static class StormVfxController
     }
 
     /// <summary>
+    /// Toggles heavy RTX lighting features (SDFGI, SSAO, SSIL, volumetric fog) live from Options.
+    /// </summary>
+    public static void SetHighVfxEnabled(Node3D parent, bool enabled)
+    {
+        if (parent.GetNodeOrNull<WorldEnvironment>("WorldEnvironment")?.Environment is not { } env)
+        {
+            return;
+        }
+
+        env.SdfgiEnabled = enabled;
+        env.SsaoEnabled = enabled;
+        env.SsilEnabled = enabled;
+        env.VolumetricFogEnabled = enabled;
+    }
+
+    /// <summary>
     /// Creates the deep storm cloud deck and upper translucent parallax mist layer beneath the islands.
     /// </summary>
     public static void CreateCloudAbyssLayers(Node3D parent)
