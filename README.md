@@ -36,6 +36,18 @@ godot --path godot
 
 **Controls:** `B` Bridge mode · `T` Turret mode · `P` Priest command mode · `LMB` Act/Place · `R` / `RMB` Rotate bridge 90° · `Tab` or `1`–`7` Cycle shape/turret · `WASD`/Arrows Pan · Mouse Wheel Zoom.
 
+## Progress Screenshots
+
+Captured at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)**:
+
+| Overview (`BRIDGE` Mode) | Bridges & Turrets (`TURRET` Mode) |
+| :---: | :---: |
+| ![Overview](docs/screenshots/02_islands_overview.png) | ![Bridges and Turrets](docs/screenshots/03_bridges_and_turrets.png) |
+
+| High Priest Pathing (`PRIEST` Mode) | Blender 5.3.1 Asset Lineup |
+| :---: | :---: |
+| ![High Priest](docs/screenshots/04_closeup_pbr_units.png) | ![Asset Lineup](docs/screenshots/01_blender_asset_lineup.png) |
+
 ---
 
 ## Prerequisites & Installation (Linux / Fedora)
