@@ -9,10 +9,11 @@ See [docs/technical-agentic-guide.md](docs/technical-agentic-guide.md) for the f
 ## Current Status
 
 Playable vertical foundation bootstrapped and verified:
-- **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid`, `BridgePiece` / `BridgePlacementValidator`, `StormEconomy`, and `TurretStateMachine`.
-- **`tests/NetStorm.Core.Tests/`**: 11 passing xUnit tests covering bridge math, placement validation, Storm Power economy ticks, and turret state transitions.
-- **`tools/blender/generate_starter_assets.py`**: Headless Blender 5.3.1 generator exporting `island_tile.glb` (36 tris), `bridge_tile.glb` (220 tris), and `geyser_pedestal.glb` (112 tris).
-- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with custom `.gdshader` effects (`cloud_abyss`, `storm_geyser`, `bridge_ghost`), `AStarGrid2D` syncing, interactive Tetris bridge placement, and Storm Power HUD.
+- **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid` (with `TileKind.Temple` & `TryConsecrateGeyser`), `GridPathfinder`, `BridgePiece` / `BridgePlacementValidator`, `StormEconomy`, `HarvesterUnit` (with path-reachability check), `HighPriestUnit`, `TurretStateMachine`, `TurretCatalog`, `TurretInstance`, and `TurretPlacementValidator`.
+- **`tests/NetStorm.Core.Tests/`**: 28 passing xUnit tests covering bridge math, placement validation, dynamic pathfinding, Harvester/Priest unit loops, Storm Power economy ticks, and turret catalog/placement/state transitions.
+- **`tools/blender/`**: Headless Blender 5.3.1 generators exporting 11 low-poly `.glb` models under budget (`island_tile`, `bridge_tile`, `geyser_pedestal`, `temple`, `turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `unit_harvester`, `unit_high_priest`).
+- **`tools/textures/`**: Pure-Python + `PIL` seamless 512×512 PBR texture generator (`island_stone`, `bridge_deck`, `turret_metal` albedo/normal/roughness/AO) bundled into `godot/assets/materials/*.tres`.
+- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with custom `.gdshader` effects (`cloud_abyss`, `storm_geyser`, `bridge_ghost`, `lightning_arc`), `AStarGrid2D` unit pathfinding, autonomous Harvesters, controllable High Priest, 5 placeable turrets with firing arcs, and live HUD.
 
 ### Quick Start (Build, Test & Run)
 
@@ -21,15 +22,19 @@ Playable vertical foundation bootstrapped and verified:
 dotnet build NetStorm.sln
 dotnet test tests/NetStorm.Core.Tests/NetStorm.Core.Tests.csproj
 
-# Regenerate starter modular GLB assets via headless Blender
+# Regenerate modular GLB assets via headless Blender
 blender --background --python tools/blender/generate_starter_assets.py
+blender --background --python tools/blender/generate_turrets_and_units.py
+
+# Regenerate seamless 512x512 PBR textures
+python3 tools/textures/generate_pbr_textures.py
 
 # Import assets headlessly and launch Godot 4.8 .NET
 godot --headless --path godot --import --quit
 godot --path godot
 ```
 
-**Controls:** `LMB` place bridge · `R` / `RMB` rotate 90° · `Tab` or `1`–`7` switch Tetris shape · `WASD`/Arrows pan · Mouse Wheel zoom.
+**Controls:** `B` Bridge mode · `T` Turret mode · `P` Priest command mode · `LMB` Act/Place · `R` / `RMB` Rotate bridge 90° · `Tab` or `1`–`7` Cycle shape/turret · `WASD`/Arrows Pan · Mouse Wheel Zoom.
 
 ---
 
@@ -90,8 +95,10 @@ netstorm-godot/
 ├── NetStorm.sln                        # Solution tying Core, Tests & Godot projects
 ├── src/NetStorm.Core/                  # Pure C# simulation library (net10.0, zero Godot refs)
 ├── tests/NetStorm.Core.Tests/          # xUnit simulation test suite
-├── godot/                              # Godot 4.8 .NET project, scenes, scripts, shaders & .glb assets
-└── tools/blender/                      # Headless bpy procedural asset generator scripts
+├── godot/                              # Godot 4.8 .NET project, scenes, scripts, shaders, PBR & .glb assets
+└── tools/
+    ├── blender/                        # Headless bpy procedural asset generator scripts
+    └── textures/                       # Seamless PBR texture generator script (Python + PIL)
 ```
 
 ---

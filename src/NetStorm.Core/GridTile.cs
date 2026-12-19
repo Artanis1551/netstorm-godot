@@ -7,6 +7,7 @@ public enum TileKind
     Bridge,
     Geyser,
     Structure,
+    Temple,
 }
 
 public enum GeyserState
@@ -22,5 +23,5 @@ public sealed record GridTile(
     int OwnerId = 0,
     GeyserState Geyser = GeyserState.None)
 {
-    public bool IsWalkable => Kind is TileKind.Island or TileKind.Bridge or TileKind.Geyser;
+    public bool IsWalkable => Kind is TileKind.Island or TileKind.Bridge or TileKind.Geyser or TileKind.Temple;
 }
