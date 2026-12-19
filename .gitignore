@@ -1,0 +1,51 @@
+# Godot 4 generated / cache files
+.godot/
+.mono/
+*.translation
+*.import.cache
+# Uncomment if export presets contain signing credentials or machine-local paths
+# export_presets.cfg
+
+# .NET / C# build outputs
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.sln.docstates
+.vs/
+
+# Blender backups and temporary renders
+*.blend1
+*.blend2
+*.blend@
+tools/blender/previews/
+
+# Python caches and virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.idea/
+.vscode/*.log
+.vscode/.ropeproject
