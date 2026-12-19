@@ -28,6 +28,10 @@ Alternative (if `-devel` headers for `dbus-1`, `cairo`, and `gobject-introspecti
 uv tool install kwin-mcp
 ```
 
+## Fedora Note: AT-SPI2 in Virtual Sessions
+
+`mcp_config.json` sets `KWIN_MCP_ATSPI_DIRECT_START=1` so `kwin-mcp` starts the AT-SPI2 accessibility bus directly from its service files, avoiding `org.a11y.Bus: Permission denied` errors under D-Bus activation on Fedora.
+
 ## Verify & Manage
 
 - Check prerequisites from the repo root: `./scripts/check-env.sh`

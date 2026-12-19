@@ -2,7 +2,10 @@
   "mcpServers": {
     "linux-computer-use-kwin": {
       "command": "kwin-mcp",
-      "args": []
+      "args": [],
+      "env": {
+        "KWIN_MCP_ATSPI_DIRECT_START": "1"
+      }
     }
   }
 }
