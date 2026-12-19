@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "linux-computer-use-kwin": {
+      "command": "kwin-mcp",
+      "args": []
+    }
+  }
+}

@@ -64,7 +64,8 @@ netstorm-godot/
 │   │   ├── pbr-shader-pipeline/        # Seamless textures, PBR .tres & .gdshader workflows
 │   │   └── godot-visual-verification/  # Scene wiring, screenshot capture & visual audit
 │   └── plugins/
-│       └── netstorm-mcp/               # Workspace MCP plugin (Godot & Blender servers)
+│       ├── netstorm-mcp/               # Workspace MCP plugin (Godot & Blender servers)
+│       └── linux-computer-use/         # KDE Wayland computer-use MCP (kwin-mcp) & skill
 ├── src/NetStorm.Core/                  # (Planned) Pure C# simulation library (net10.0)
 ├── tests/NetStorm.Core.Tests/          # (Planned) Simulation unit tests (dotnet test)
 ├── godot/                              # (Planned) Godot 4.8 .NET project & assets
@@ -89,3 +90,11 @@ The bundled plugin configures two stdio MCP servers:
 - **`netstorm-blender`** — `uvx mcp-for-blender` (connects to the Blender add-on on localhost port `9876`).
 
 The plugin is enabled by default for this workspace now that Godot 4.8 `.NET` and Blender are installed. Manage **NetStorm Godot & Blender MCP** anytime in Antigravity Customizations, and see [.agents/plugins/netstorm-mcp/README.md](.agents/plugins/netstorm-mcp/README.md) for details.
+
+### Linux Computer Use Plugin (`.agents/plugins/linux-computer-use/`)
+
+For interactive GUI testing and visual verification on **KDE Plasma 6 Wayland**, this workspace includes:
+- **`linux-computer-use-kwin`** (`kwin-mcp`) — stdio MCP server supporting isolated virtual `kwin_wayland --virtual` sessions (default) and optional live session attachment.
+- **`linux-desktop-automation`** skill — safe workflow for launching Godot/Blender, injecting mouse/keyboard input, reading AT-SPI2 trees/app logs, and capturing screenshots.
+
+See [.agents/plugins/linux-computer-use/README.md](.agents/plugins/linux-computer-use/README.md) for installation and setup details.

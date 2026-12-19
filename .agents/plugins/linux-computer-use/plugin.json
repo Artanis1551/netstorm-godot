@@ -1,0 +1,12 @@
+{
+  "name": "linux-computer-use",
+  "displayName": "Linux Computer Use (KDE Wayland)",
+  "description": "KDE Plasma 6 Wayland desktop automation MCP server (kwin-mcp) and skill for launching, controlling, and visually inspecting Linux GUI apps like Godot and Blender in isolated virtual or live sessions.",
+  "version": "0.1.0",
+  "repository": "https://github.com/Artanis1551/netstorm-godot",
+  "suggestedPrompts": [
+    "Launch the Godot project in an isolated virtual KWin session and capture a screenshot",
+    "Test bridge rotation and camera controls interactively in a virtual desktop session",
+    "Inspect an open Godot or Blender window on Linux Wayland"
+  ]
+}

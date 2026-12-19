@@ -109,6 +109,8 @@ check_optional_simple "python3" "Install Python 3 for helper scripts"
 check_optional_simple "magick" "Install ImageMagick for PBR/texture processing: sudo dnf install ImageMagick"
 check_optional_simple "ffmpeg" "Install ffmpeg for media/capture utilities"
 check_optional_simple "vulkaninfo" "Install vulkan-tools to inspect Vulkan driver support"
+check_optional_simple "kwin_wayland" "Optional KDE Plasma 6 Wayland compositor (for kwin-mcp virtual sessions)"
+check_optional_simple "kwin-mcp" "Optional KDE Wayland computer-use MCP server (see .agents/plugins/linux-computer-use/README.md)"
 
 echo ""
 if [[ "$MISSING_REQUIRED" -ne 0 ]]; then
