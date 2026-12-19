@@ -1,0 +1,42 @@
+[
+  {
+    "name": "altar",
+    "image": "/workspace/tools/trellis/concepts/altar.png",
+    "out": "/workspace/tools/trellis/raw_glbs/altar.glb"
+  },
+  {
+    "name": "temple",
+    "image": "/workspace/tools/trellis/concepts/temple.png",
+    "out": "/workspace/tools/trellis/raw_glbs/temple.glb"
+  },
+  {
+    "name": "sun_workshop",
+    "image": "/workspace/tools/trellis/concepts/sun_workshop.png",
+    "out": "/workspace/tools/trellis/raw_glbs/sun_workshop.glb"
+  },
+  {
+    "name": "unit_high_priest",
+    "image": "/workspace/tools/trellis/concepts/unit_high_priest.png",
+    "out": "/workspace/tools/trellis/raw_glbs/unit_high_priest.glb"
+  },
+  {
+    "name": "golem",
+    "image": "/workspace/tools/trellis/concepts/golem.png",
+    "out": "/workspace/tools/trellis/raw_glbs/golem.glb"
+  },
+  {
+    "name": "unit_harvester",
+    "image": "/workspace/tools/trellis/concepts/unit_harvester.png",
+    "out": "/workspace/tools/trellis/raw_glbs/unit_harvester.glb"
+  },
+  {
+    "name": "sun_balloon",
+    "image": "/workspace/tools/trellis/concepts/sun_balloon.png",
+    "out": "/workspace/tools/trellis/raw_glbs/sun_balloon.glb"
+  },
+  {
+    "name": "whirligig",
+    "image": "/workspace/tools/trellis/concepts/whirligig.png",
+    "out": "/workspace/tools/trellis/raw_glbs/whirligig.glb"
+  }
+]

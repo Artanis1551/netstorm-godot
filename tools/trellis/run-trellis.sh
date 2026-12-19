@@ -14,6 +14,8 @@ Commands:
   check                          Verify nvidia-smi, CUDA, RTX 4070, and all TRELLIS extensions
   generate --image IN --out OUT  Run headless image-to-3D and export a .glb asset
            [--seed N] [--simplify 0.95] [--texture-size 512] [--model ID]
+  batch --manifest JSON          Run resumable batch image-to-3D from a JSON manifest
+           [--seed N] [--simplify 0.88] [--texture-size 1024] [--model ID]
   demo                           Start the Gradio web UI on http://127.0.0.1:7860
   shell                          Open an interactive bash shell inside the container
 EOF
@@ -127,6 +129,29 @@ case "$CMD" in
         done
         exec podman run --rm "${GPU_ARGS[@]}" "$IMAGE" \
             python /opt/trellis/netstorm_generate_glb.py "${FORWARD_ARGS[@]}"
+        ;;
+
+    batch)
+        FORWARD_ARGS=()
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --manifest)
+                    if [[ $# -lt 2 ]]; then
+                        echo "Missing value for $1" >&2
+                        exit 2
+                    fi
+                    map_host_path "$2"
+                    FORWARD_ARGS+=("$1" "$MAPPED_PATH")
+                    shift 2
+                    ;;
+                *)
+                    FORWARD_ARGS+=("$1")
+                    shift
+                    ;;
+            esac
+        done
+        exec podman run --rm "${GPU_ARGS[@]}" "$IMAGE" \
+            python /workspace/tools/trellis/batch_generate.py "${FORWARD_ARGS[@]}"
         ;;
 
     demo)

@@ -95,6 +95,7 @@ public partial class GameWorld : Node3D
     private readonly Dictionary<TurretKind, PackedScene?> _turretScenes = new();
 
     private StandardMaterial3D? _islandMossMat;
+    private StandardMaterial3D? _islandStoneMat;
     private StandardMaterial3D? _altarRuneMat;
     private StandardMaterial3D? _gothicBronzeMat;
     private StandardMaterial3D? _bridgeDeckMat;
@@ -1256,13 +1257,15 @@ public partial class GameWorld : Node3D
             holder.AddChild(model);
         }
 
+        AddFactionBaseRing(holder, ownerId, radius: 0.44f);
+
         _turretsRoot.AddChild(holder);
         _turrets.Add(new TurretVisualState { Instance = instance, Node = holder });
 
         // Spawn hovering Whirligig around every Whirlibase
         if (kind == TurretKind.Whirlibase && _whirligigScene?.Instantiate() is Node3D wModel && _skyPropsRoot is not null)
         {
-            wModel.Scale = Vector3.One * 0.65f;
+            wModel.Scale = Vector3.One * 0.85f;
             _skyPropsRoot.AddChild(wModel);
             _whirligigs.Add(new FlyingWhirligig
             {
@@ -1304,9 +1307,9 @@ public partial class GameWorld : Node3D
         };
         if (_golemScene?.Instantiate() is Node3D model)
         {
-            model.Scale = Vector3.One * 0.72f;
             holder.AddChild(model);
         }
+        AddFactionBaseRing(holder, ownerId, radius: 0.34f);
         _unitsRoot.AddChild(holder);
 
         _units.Add(new UnitVisualState
@@ -1329,6 +1332,7 @@ public partial class GameWorld : Node3D
         {
             holder.AddChild(model);
         }
+        AddFactionBaseRing(holder, ownerId, radius: 0.30f);
         _unitsRoot?.AddChild(holder);
 
         UnitVisualState state = new()
@@ -1542,6 +1546,7 @@ public partial class GameWorld : Node3D
         _turretScenes[TurretKind.Altar] = ResourceLoader.Load<PackedScene>("res://assets/models/altar.glb");
 
         _islandMossMat = ResourceLoader.Load<StandardMaterial3D>("res://assets/materials/island_moss_stone.tres");
+        _islandStoneMat = ResourceLoader.Load<StandardMaterial3D>("res://assets/materials/island_stone.tres");
         _altarRuneMat = ResourceLoader.Load<StandardMaterial3D>("res://assets/materials/altar_rune_stone.tres");
         _gothicBronzeMat = ResourceLoader.Load<StandardMaterial3D>("res://assets/materials/gothic_bronze.tres");
         _bridgeDeckMat = ResourceLoader.Load<StandardMaterial3D>("res://assets/materials/bridge_deck.tres");
@@ -1650,12 +1655,13 @@ public partial class GameWorld : Node3D
             if (_islandScene?.Instantiate() is Node3D islandMesh)
             {
                 ApplyMaterialToMeshSurface(islandMesh, surfaceIndex: 0, _islandMossMat);
+                ApplyMaterialToMeshSurface(islandMesh, surfaceIndex: 1, _islandStoneMat);
                 holder.AddChild(islandMesh);
             }
 
             if (tile.OwnerId is 1 or 2)
             {
-                AddOwnerRim(holder, tile.OwnerId);
+                AddOwnerRim(holder, coord, tile.OwnerId);
             }
         }
         else if (tile.Kind == TileKind.Bridge)
@@ -1663,13 +1669,14 @@ public partial class GameWorld : Node3D
             if (_bridgeScene?.Instantiate() is Node3D bridgeMesh)
             {
                 ApplyMaterialByNodeName(bridgeMesh, "BridgeDeck", _bridgeDeckMat);
+                ApplyMaterialByNodeName(bridgeMesh, "GothicBronze", _gothicBronzeMat);
                 holder.AddChild(bridgeMesh);
             }
         }
 
         if (tile.Kind == TileKind.Temple && _templeScene?.Instantiate() is Node3D templeMesh)
         {
-            ApplyMaterialByMatName(templeMesh, "Stone", _altarRuneMat);
+            // Keep TRELLIS baked 1024x1024 PBR cathedral textures untouched
             holder.AddChild(templeMesh);
         }
 
@@ -1677,6 +1684,8 @@ public partial class GameWorld : Node3D
         {
             if (_geyserScene?.Instantiate() is Node3D geyserMesh)
             {
+                ApplyMaterialByNodeName(geyserMesh, "AltarRuneStone", _altarRuneMat);
+                ApplyMaterialByNodeName(geyserMesh, "GothicBronze", _gothicBronzeMat);
                 holder.AddChild(geyserMesh);
             }
 
@@ -1713,20 +1722,52 @@ public partial class GameWorld : Node3D
             root.Scale = Vector3.One * 1.24f;
         }
 
-        if (kind == TurretKind.Altar)
+        // Preserve TRELLIS baked 1024x1024 PBR materials untouched on AI hero models
+        if (kind is TurretKind.Altar or TurretKind.SunWorkshop)
         {
-            ApplyMaterialByMatName(root, "AltarStone", _altarRuneMat);
             return;
         }
 
-        if (kind is TurretKind.SunWorkshop or TurretKind.Crossbow or TurretKind.Whirlibase)
+        // Bind 2K seamless PBR materials strictly to sculpted Blender turret material names
+        ApplyMaterialByMatName(root, "AltarRuneStone", _altarRuneMat);
+        ApplyMaterialByMatName(root, "GothicBronze", _gothicBronzeMat);
+        ApplyMaterialByMatName(root, "StormSteel", _turretMetalMat);
+        ApplyMaterialByMatName(root, "IslandMoss", _islandMossMat);
+    }
+
+    private static void AddFactionBaseRing(Node3D holder, int ownerId, float radius)
+    {
+        if (ownerId is not (1 or 2))
         {
-            ApplyMaterialByMatName(root, "Bronze", _gothicBronzeMat);
             return;
         }
 
-        ApplyMaterialByMatName(root, "Steel", _turretMetalMat);
-        ApplyMaterialByMatName(root, "Iron", _turretMetalMat);
+        Color glow = ownerId == 1
+            ? new Color(0.24f, 0.84f, 1.0f, 0.85f)
+            : new Color(1.0f, 0.36f, 0.22f, 0.85f);
+
+        holder.AddChild(new MeshInstance3D
+        {
+            Name = "FactionBaseRing",
+            Mesh = new TorusMesh
+            {
+                InnerRadius = radius - 0.025f,
+                OuterRadius = radius + 0.015f,
+                Rings = 24,
+                RingSegments = 8,
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = glow,
+                EmissionEnabled = true,
+                Emission = glow,
+                EmissionEnergyMultiplier = 1.65f,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                Roughness = 0.35f,
+            },
+            Position = new Vector3(0f, 0.025f, 0f),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
     }
 
     private static void ApplyMaterialToMeshSurface(Node root, int surfaceIndex, Material? mat)
@@ -1788,31 +1829,49 @@ public partial class GameWorld : Node3D
         }
     }
 
-    private static void AddOwnerRim(Node3D holder, int ownerId)
+    private void AddOwnerRim(Node3D holder, GridCoord coord, int ownerId)
     {
+        bool SameOwnerSolid(GridCoord c) =>
+            _grid.TryGetTile(c, out GridTile? n) &&
+            n is not null &&
+            n.OwnerId == ownerId &&
+            n.Kind is TileKind.Island or TileKind.Geyser or TileKind.Temple;
+
+        bool drawNorth = !SameOwnerSolid(new GridCoord(coord.X, coord.Y - 1));
+        bool drawSouth = !SameOwnerSolid(new GridCoord(coord.X, coord.Y + 1));
+        bool drawWest = !SameOwnerSolid(new GridCoord(coord.X - 1, coord.Y));
+        bool drawEast = !SameOwnerSolid(new GridCoord(coord.X + 1, coord.Y));
+        if (!drawNorth && !drawSouth && !drawWest && !drawEast)
+        {
+            return;
+        }
+
         Color rimColor = ownerId == 1
-            ? new Color(0.24f, 0.76f, 1.0f, 0.72f)
-            : new Color(1.0f, 0.44f, 0.26f, 0.72f);
+            ? new Color(0.24f, 0.80f, 1.0f, 0.56f)
+            : new Color(1.0f, 0.42f, 0.24f, 0.56f);
 
         StandardMaterial3D trimMat = new()
         {
             AlbedoColor = rimColor,
+            EmissionEnabled = true,
+            Emission = rimColor,
+            EmissionEnergyMultiplier = 0.85f,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            Roughness = 0.5f,
+            Roughness = 0.45f,
         };
 
-        const float thick = 0.06f;
-        const float span = 0.96f;
-        const float edgeOffset = 0.45f;
-        const float y = 0.012f;
+        const float thick = 0.036f;
+        const float span = 1.0f;
+        const float edgeOffset = 0.482f;
+        const float y = 0.010f;
 
-        BoxMesh nsMesh = new() { Size = new Vector3(span, 0.02f, thick) };
-        BoxMesh ewMesh = new() { Size = new Vector3(thick, 0.02f, span - thick * 2f) };
+        BoxMesh nsMesh = new() { Size = new Vector3(span, 0.016f, thick) };
+        BoxMesh ewMesh = new() { Size = new Vector3(thick, 0.016f, span) };
 
-        holder.AddChild(new MeshInstance3D { Mesh = nsMesh, MaterialOverride = trimMat, Position = new Vector3(0f, y, -edgeOffset) });
-        holder.AddChild(new MeshInstance3D { Mesh = nsMesh, MaterialOverride = trimMat, Position = new Vector3(0f, y, edgeOffset) });
-        holder.AddChild(new MeshInstance3D { Mesh = ewMesh, MaterialOverride = trimMat, Position = new Vector3(-edgeOffset, y, 0f) });
-        holder.AddChild(new MeshInstance3D { Mesh = ewMesh, MaterialOverride = trimMat, Position = new Vector3(edgeOffset, y, 0f) });
+        if (drawNorth) holder.AddChild(new MeshInstance3D { Mesh = nsMesh, MaterialOverride = trimMat, Position = new Vector3(0f, y, -edgeOffset) });
+        if (drawSouth) holder.AddChild(new MeshInstance3D { Mesh = nsMesh, MaterialOverride = trimMat, Position = new Vector3(0f, y, edgeOffset) });
+        if (drawWest) holder.AddChild(new MeshInstance3D { Mesh = ewMesh, MaterialOverride = trimMat, Position = new Vector3(-edgeOffset, y, 0f) });
+        if (drawEast) holder.AddChild(new MeshInstance3D { Mesh = ewMesh, MaterialOverride = trimMat, Position = new Vector3(edgeOffset, y, 0f) });
     }
 
     private void UpdateGhostPreview()

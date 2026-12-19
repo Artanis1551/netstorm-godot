@@ -1,23 +1,30 @@
-[gd_resource type="StandardMaterial3D" load_steps=5 format=3]
+[gd_resource type="StandardMaterial3D" load_steps=6 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/textures/bridge_deck_albedo.png" id="1_albedo"]
 [ext_resource type="Texture2D" path="res://assets/textures/bridge_deck_normal.png" id="2_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/bridge_deck_roughness.png" id="3_roughness"]
 [ext_resource type="Texture2D" path="res://assets/textures/bridge_deck_ao.png" id="4_ao"]
+[ext_resource type="Texture2D" path="res://assets/textures/bridge_deck_height.png" id="5_height"]
 
 [resource]
 albedo_texture = ExtResource("1_albedo")
 metallic = 0.08
-roughness = 0.78
+roughness = 0.92
 roughness_texture = ExtResource("3_roughness")
 roughness_texture_channel = 0
 normal_enabled = true
-normal_scale = 0.85
+normal_scale = 1.25
 normal_texture = ExtResource("2_normal")
 ao_enabled = true
-ao_light_affect = 0.35
+ao_light_affect = 0.42
 ao_texture = ExtResource("4_ao")
 ao_texture_channel = 0
+heightmap_enabled = true
+heightmap_scale = 2.8
+heightmap_deep_parallax = true
+heightmap_min_layers = 8
+heightmap_max_layers = 24
+heightmap_texture = ExtResource("5_height")
 uv1_scale = Vector3(1, 1, 1)
-uv1_triplanar = true
+uv1_triplanar = false
 uv1_world_triplanar = false

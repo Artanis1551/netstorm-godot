@@ -28,6 +28,11 @@
 *.blend@
 tools/blender/previews/
 
+# Raw AI texture/3D intermediates (only normalized outputs are committed)
+tools/textures/ai_sources/
+tools/trellis/concepts/
+tools/trellis/raw_glbs/
+
 # Python caches and virtualenvs
 __pycache__/
 *.py[cod]

@@ -8,12 +8,16 @@ See [docs/technical-agentic-guide.md](docs/technical-agentic-guide.md) for the f
 
 ## Current Status
 
-Playable modernized vertical slice featuring the gothic sky-realm visual overhaul, core *NetStorm* mechanics, and the 12-mission Nimbus Campaign:
+Playable modernized vertical slice featuring the **realistic high-detail hybrid overhaul** (local RTX 4070 TRELLIS + sculpted Blender + 2K seamless AI PBR), core *NetStorm* mechanics, and the 12-mission Nimbus Campaign:
 - **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid` (with `TileKind.Temple` & `TryConsecrateGeyser`), `GridPathfinder`, `BridgePiece` / `BridgePlacementValidator`, `BridgeHand` (3-slot randomized Tetris hand), `StormEconomy`, `HarvesterUnit` (with path-reachability check), `HighPriestUnit`, `FuryAlignment`, `TurretStateMachine`, 11-entry `TurretCatalog` (with HP & Rain Tower self-regen), `TurretInstance`, `TurretPlacementValidator`, `CombatSystem` (bridge damage, severing & cascading collapse of disconnected bridges/turrets), `SacrificeSystem` (5-rune Altar ritual), `EnemyAiController` (multi-profile autonomous AI), and `CampaignCatalog` (12 missions across Training + Campaigns 1–3).
 - **`tests/NetStorm.Core.Tests/`**: **39 passing xUnit tests** covering bridge math, placement validation, dynamic pathfinding, Harvester/Priest unit loops, Storm Power economy ticks, combat & bridge-severing cascades, 5-rune Altar sacrifice rituals, enemy AI behavior, and campaign catalog invariants.
-- **`tools/blender/`**: Headless Blender 5.3.1 generators exporting **19 low-poly `.glb` models** under budget across `generate_starter_assets.py` (jagged mossy mountain islands & gothic arched bridges), `generate_turrets_and_units.py` (`geyser_pedestal`, `temple`, `turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `unit_harvester`, `unit_high_priest`), and `generate_netstorm_universe.py` (`altar`, `sun_workshop`, `golem`, `sun_blocker`, `crossbow`, `whirlibase`, `whirligig`, `sun_balloon`), plus **Cycles GPU (`OPTIX` / RTX 4070)** showcase scripts (`render_cycles_showcase.py`, `render_cycles_netstorm_v2.py` in `8.58s`).
-- **`tools/textures/` & `godot/assets/`**: **6 seamless 512×512 PBR material sets** (`island_moss_stone`, `altar_rune_stone`, `gothic_bronze`, `island_stone`, `bridge_deck`, `turret_metal`) bundled into `godot/assets/materials/*.tres`, **7 custom `.gdshader` shaders** (`cloud_abyss`, `cloud_mist_layer`, `storm_geyser`, `bridge_ghost`, `lightning_arc`, `sacrifice_beam`, `bridge_dissolve`), plus local **ComfyUI CUDA** seamless-albedo API workflow (`comfyui_seamless_albedo.py`, `workflows/seamless_albedo_api.json`).
-- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with **RTX 4070 Vulkan Forward+** GI/VFX (`StormVfxController`: SDFGI, SSAO, SSIL, volumetric fog, HDR bloom, dual-layer parallax storm clouds with sheet-lightning, GPU geyser/mist/impact-spark particles), `CampaignUiController` gothic-bronze HUD & **12-mission Campaign Map** (`M`, persisted to `user://campaign_progress.json`), 3-slot Bridge Hand, tech-unlocked 11-item Build Dock, `AStarGrid2D` pathfinding, Golem Priest capture → 5-rune Altar sacrifice vortex, live enemy bridge severing + cascading collapse, orbiting Whirligigs, drifting Sun Balloons, and `K` Skirmish & Sacrifice showcase.
+- **`tools/blender/` & `tools/trellis/`**: **19 high-detail `.glb` models** (`godot/assets/models/`, `21 MB` total, all grounded `min_z = 0.0`):
+  - **3 sculpted modular tiles** via `generate_starter_assets.py` (`island_tile` 2,352t, `bridge_tile` 3,052t w/ raised cobble seams & vaulted gothic bronze trim, `geyser_pedestal` 1,688t w/ curved containment claws).
+  - **8 sculpted high-detail mechanical turrets & fortifications** via `generate_high_detail_turrets.py` (`turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `crossbow`, `whirlibase`, `sun_blocker` — `3,440`–`6,240` tris each).
+  - **8 local RTX 4070 Microsoft TRELLIS hero models** via `trellis batch` (`batch_generate.py` CPU-staged for 12 GB VRAM) → `normalize_trellis_glbs.py` (`temple`, `altar`, `sun_workshop`, `unit_high_priest`, `golem`, `unit_harvester`, `whirligig`, `sun_balloon` — `1024×1024` baked JPEG PBR textures).
+  - **Cycles GPU (`OPTIX` / RTX 4070)** showcases: `render_cycles_netstorm_v3.py` (`2.89s`, 96 samples) & legacy `render_cycles_netstorm_v2.py` / `render_cycles_showcase.py`.
+- **`tools/textures/` & `godot/assets/`**: **6 seamless `2048×2048` AI PBR material sets** (`island_moss_stone`, `island_stone`, `bridge_deck`, `altar_rune_stone`, `gothic_bronze`, `turret_metal` — 30 maps: `albedo`, `normal`, `roughness`, `ao`, `height`) built by `build_realistic_pbr_2k.py` and bundled into `godot/assets/materials/*.tres` (world-triplanar on islands/cliffs; deep parallax heightmaps on UV-mapped bridges/structures/metals), plus **7 custom `.gdshader` shaders** (`cloud_abyss`, `cloud_mist_layer`, `storm_geyser`, `bridge_ghost`, `lightning_arc`, `sacrifice_beam`, `bridge_dissolve`) and local **ComfyUI CUDA** workflow.
+- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with **RTX 4070 Vulkan Forward+** GI/VFX (`StormVfxController`: SDFGI, SSAO, SSIL, volumetric fog, HDR bloom, dual-layer parallax storm clouds with sheet-lightning, GPU geyser/mist/impact-spark particles), exterior-only faction cliff rims & unit base rings, `CampaignUiController` gothic-bronze HUD & **12-mission Campaign Map** (`M`, persisted to `user://campaign_progress.json`), 3-slot Bridge Hand, tech-unlocked 11-item Build Dock, `AStarGrid2D` pathfinding, Golem Priest capture → 5-rune Altar sacrifice vortex, live enemy bridge severing + cascading collapse, orbiting Whirligigs, drifting Sun Balloons, and `K` Skirmish & Sacrifice showcase.
 
 ### Quick Start (Build, Test & Run)
 
@@ -22,51 +26,49 @@ Playable modernized vertical slice featuring the gothic sky-realm visual overhau
 dotnet build NetStorm.sln
 dotnet test tests/NetStorm.Core.Tests/NetStorm.Core.Tests.csproj
 
-# Regenerate modular GLB assets & Cycles GPU (OPTIX) showcases via headless Blender
-blender --background --python tools/blender/generate_starter_assets.py
-blender --background --python tools/blender/generate_turrets_and_units.py
-blender --background --python tools/blender/generate_netstorm_universe.py
-blender --background --python tools/blender/render_cycles_showcase.py
-blender --background --python tools/blender/render_cycles_netstorm_v2.py
+# Rebuild seamless 2048x2048 PBR maps from raw AI sources (pure Python + Pillow)
+python3 tools/textures/build_realistic_pbr_2k.py
 
-# Regenerate seamless 512x512 PBR textures (deterministic pure Python + PIL)
-python3 tools/textures/generate_pbr_textures.py
+# Regenerate sculpted modular tiles & high-detail mechanical turrets via headless Blender
+blender --background --python tools/blender/generate_starter_assets.py
+blender --background --python tools/blender/generate_high_detail_turrets.py
+
+# Run resumable local Microsoft TRELLIS batch (RTX 4070, CPU-staged for 12 GB VRAM) & normalize
+trellis batch --manifest tools/trellis/manifest.json --simplify 0.88 --texture-size 1024 --seed 42
+blender --background --python tools/blender/normalize_trellis_glbs.py
+
+# Render Cycles GPU (OPTIX) realistic showcase diorama
+blender --background --python tools/blender/render_cycles_netstorm_v3.py
 
 # Local ComfyUI CUDA (RTX 4070, zero nvcc needed)
 ./scripts/setup-comfyui.sh               # add --download-sd-turbo for compact checkpoint
 comfyui                                  # serves http://127.0.0.1:8188
 python3 tools/textures/comfyui_seamless_albedo.py --name rune_stone --prompt "ancient carved storm rune stone"
 
-# Containerized local Microsoft TRELLIS (rootless Podman, CUDA 12.1, RTX 4070 SM 8.9)
-./scripts/setup-trellis.sh               # builds localhost/netstorm-trellis:latest & links ~/.local/bin/trellis
-trellis check                            # verifies nvidia-smi, PyTorch CUDA, xformers, spconv, kaolin, nvdiffrast
-trellis generate --image docs/reference/statue.png --out godot/assets/models/statue.glb
-trellis demo                             # Gradio web UI on http://127.0.0.1:7860
-
 # Import assets headlessly and launch Godot 4.8 .NET
 godot --headless --path godot --import --quit
 godot --path godot
 ```
 
-> **TRELLIS 12 GB VRAM Tuning:** The container defaults to `ATTN_BACKEND=xformers`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `--simplify 0.95`, and `--texture-size 512`. Model weights (~6 GB) download on first run into persistent `~/.cache/huggingface`. No host `nvcc` or `nvidia-container-toolkit` is required — `run-trellis.sh` dynamically bind-mounts host `/usr/lib64` NVIDIA libs into rootless Podman with `--security-opt label=disable`.
+> **TRELLIS 12 GB VRAM Tuning:** Single-asset generation uses `ATTN_BACKEND=xformers`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `--simplify 0.95`, and `--texture-size 512`. `trellis batch` stages inactive sub-models on CPU between pipeline stages and drops `slat_decoder_rf`, allowing full `1024×1024` baked PBR textures cleanly in ~20–27s per asset on an RTX 4070. Raw AI intermediates (`tools/textures/ai_sources/`, `tools/trellis/concepts/`, `tools/trellis/raw_glbs/`) are gitignored.
 
 **Controls:** `B` Bridge · `T` Build · `P` Priest · `G` Train Golem · `M` Campaign Map · `K` Skirmish & Sacrifice showcase · `1`–`3` Bridge Hand · `R`/`RMB` Rotate 90° · `Tab` Cycle · `LMB` Act/Place · `WASD`/Arrows Pan · Wheel Zoom.
 
 ## Progress Screenshots
 
-Captured at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)** and **Blender 5.3.1 Cycles GPU (`OPTIX`, `8.58s`)**:
+Captured fullscreen at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)** and **Blender 5.3.1 Cycles GPU (`OPTIX`, `2.89s`, 96 samples)**:
 
-| Cycles GPU (`OPTIX`) v2 NetStorm Universe | Live Battle & 5-Rune Altar Sacrifice (`K`) |
+| Cycles GPU (`OPTIX`) v3 Realistic Diorama | Close-Up Heroes & 2K Parallax Bridges |
 | :---: | :---: |
-| ![Cycles v2 Diorama](docs/screenshots/08_cycles_netstorm_universe.png) | ![Live Battle and Sacrifice](docs/screenshots/11_live_battle_and_sacrifice.png) |
+| ![Cycles v3 Realistic Diorama](docs/screenshots/12_cycles_realistic_netstorm.png) | ![Close-Up Heroes](docs/screenshots/14_realistic_closeup_heroes.png) |
 
-| 12-Mission Campaign Archives (`M`) | Campaign Gameplay (`[C1-1] The War Begins`) |
+| Live Battle & 5-Rune Altar Sacrifice (`K`) | Campaign Overview (`[C1-1] The War Begins`) |
 | :---: | :---: |
-| ![Campaign Map Overlay](docs/screenshots/10_campaign_map_overlay.png) | ![Campaign Gameplay](docs/screenshots/09_netstorm_campaign_gameplay.png) |
+| ![Live Battle and Sacrifice](docs/screenshots/15_realistic_battle_and_sacrifice.png) | ![Realistic Campaign Overview](docs/screenshots/13_realistic_campaign_overview.png) |
 
-| Victory Modal & Tech Unlock | NetStorm Universe `.glb` Lineup (8 New Models) |
+| 8 Local RTX 4070 TRELLIS Hero Models | 12-Mission Campaign Archives (`M`) |
 | :---: | :---: |
-| ![Victory Modal](docs/screenshots/11b_victory_and_sacrifice_modal.png) | ![NetStorm Universe Lineup](docs/screenshots/01b_netstorm_universe_lineup.png) |
+| ![TRELLIS Hero Lineup](docs/screenshots/12a_realistic_trellis_lineup.png) | ![Campaign Map Overlay](docs/screenshots/10_campaign_map_overlay.png) |
 
 ---
 

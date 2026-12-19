@@ -34,11 +34,11 @@ Do not pull `Godot.*` namespaces into `src/NetStorm.Core/`.
 
 - **Style:** Stylized isometric 3D surpassing the 1997 256-color pre-rendered sprites with real-time directional lighting, dynamic shadows, custom shaders, and resolution independence (1440p/4K).
 - **Grid Metrics:** `1.0m` per grid tile (`X`/`Z` plane in Godot, `+Y` up). Mesh origins sit at tile base center (`y = 0`) so tiles and turrets snap cleanly.
-- **Procedural Modeling (`bpy`):** Enforce consistent bevel/chamfer widths, clean UVs, outward normals, and low triangle budgets:
-  - Terrain / island blocks: `< 300` tris
-  - Modular bridge segments: `< 400` tris
-  - Turrets / geyser pedestals / structures: `< 2,500` tris
-- **Exports & Materials:** Export `.glb` assets to `godot/assets/models/`. Pair seamless, flat-diffuse albedo textures with derived normal, roughness, and AO maps bundled into `.tres` `StandardMaterial3D` resources under `godot/assets/materials/`.
+- **Procedural & Hybrid High-Detail Modeling (`bpy` + local TRELLIS):** Enforce consistent bevel/chamfer widths, clean UVs, outward normals, and RTX 4070 high-detail budgets:
+  - Sculpted modular tiles (`island_tile`, `bridge_tile`, `geyser_pedestal` in `generate_starter_assets.py`): `~1,500–4,500` tris
+  - Sculpted mechanical turrets & fortifications (`generate_high_detail_turrets.py`): `~2,500–7,000` tris
+  - Hero structures & organic units (`altar`, `temple`, `sun_workshop`, `unit_high_priest`, `golem`, `unit_harvester`, `whirligig`, `sun_balloon`): local RTX 4070 **Microsoft TRELLIS** (`batch_generate.py` → `normalize_trellis_glbs.py`, `~30k–100k` tris, embedded `1024×1024` JPEG PBR textures, grounded `min_z = 0.0`)
+- **Exports & Materials:** Export `.glb` assets to `godot/assets/models/`. Pair seamless `2048×2048` AI-synthesized albedo textures with derived normal, roughness, AO, and height maps (`tools/textures/build_realistic_pbr_2k.py`) bundled into `.tres` `StandardMaterial3D` resources under `godot/assets/materials/` (world-triplanar on islands/cliffs; deep parallax heightmaps on UV-mapped bridges, structures, and metals). Do not overwrite native TRELLIS baked PBR materials in `GameWorld.cs`.
 - **Shaders:** Place custom GLSL shaders (`.gdshader`) under `godot/assets/shaders/` (cloud abyss, Storm Power geysers, lightning arcs, bridge-placement ghost).
 - **References:** Check `docs/reference/` for target silhouettes, palette, and balance notes when available.
 
