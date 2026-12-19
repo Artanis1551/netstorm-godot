@@ -112,6 +112,8 @@ check_optional_simple "vulkaninfo" "Install vulkan-tools to inspect Vulkan drive
 check_optional_simple "kwin_wayland" "Optional KDE Plasma 6 Wayland compositor (for kwin-mcp virtual sessions)"
 check_optional_simple "kwin-mcp" "Optional KDE Wayland computer-use MCP server (see .agents/plugins/linux-computer-use/README.md)"
 check_optional_simple "comfyui" "Optional local ComfyUI CUDA server (run ./scripts/setup-comfyui.sh)"
+check_optional_simple "podman" "Optional rootless container runtime (used for containerized TRELLIS)"
+check_optional_simple "trellis" "Optional containerized Microsoft TRELLIS 3D generator (run ./scripts/setup-trellis.sh)"
 
 echo ""
 if [[ "$MISSING_REQUIRED" -ne 0 ]]; then

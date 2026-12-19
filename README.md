@@ -35,12 +35,18 @@ python3 tools/textures/generate_pbr_textures.py
 comfyui                                  # serves http://127.0.0.1:8188
 python3 tools/textures/comfyui_seamless_albedo.py --name rune_stone --prompt "ancient carved storm rune stone"
 
+# Containerized local Microsoft TRELLIS (rootless Podman, CUDA 12.1, RTX 4070 SM 8.9)
+./scripts/setup-trellis.sh               # builds localhost/netstorm-trellis:latest & links ~/.local/bin/trellis
+trellis check                            # verifies nvidia-smi, PyTorch CUDA, xformers, spconv, kaolin, nvdiffrast
+trellis generate --image docs/reference/statue.png --out godot/assets/models/statue.glb
+trellis demo                             # Gradio web UI on http://127.0.0.1:7860
+
 # Import assets headlessly and launch Godot 4.8 .NET
 godot --headless --path godot --import --quit
 godot --path godot
 ```
 
-> **Note on local TRELLIS (3D):** Fedora 45 ships **GCC 16**, which `nvcc` rejects when compiling custom CUDA extensions (`nvdiffrast`, `spconv`, `kaolin`). Use the installed **Tripo 3D** plugin for neural text/image-to-3D today, or run TRELLIS inside a CUDA 12.x + GCC 13/14 `podman`/`distrobox` container with CDI GPU passthrough.
+> **TRELLIS 12 GB VRAM Tuning:** The container defaults to `ATTN_BACKEND=xformers`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `--simplify 0.95`, and `--texture-size 512`. Model weights (~6 GB) download on first run into persistent `~/.cache/huggingface`. No host `nvcc` or `nvidia-container-toolkit` is required — `run-trellis.sh` dynamically bind-mounts host `/usr/lib64` NVIDIA libs into rootless Podman with `--security-opt label=disable`.
 
 **Controls:** `B` Bridge mode · `T` Turret mode · `P` Priest command mode · `K` Skirmish demo · `LMB` Act/Place · `R` / `RMB` Rotate bridge 90° · `Tab` or `1`–`7` Cycle shape/turret · `WASD`/Arrows Pan · Mouse Wheel Zoom.
 
@@ -122,7 +128,8 @@ netstorm-godot/
 ├── godot/                              # Godot 4.8 .NET project, scenes, scripts, shaders, PBR & .glb assets
 └── tools/
     ├── blender/                        # Headless bpy procedural asset generator scripts
-    └── textures/                       # Seamless PBR texture generator script (Python + PIL)
+    ├── textures/                       # Seamless PBR texture generator & ComfyUI workflow
+    └── trellis/                        # Rootless Podman CUDA 12.1 TRELLIS image-to-3D pipeline
 ```
 
 ---

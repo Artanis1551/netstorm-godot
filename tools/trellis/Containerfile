@@ -1,0 +1,73 @@
+FROM docker.io/nvidia/cuda:12.1.1-devel-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+ENV TORCH_CUDA_ARCH_LIST="8.9"
+ENV FORCE_CUDA="1"
+ENV MAX_JOBS="8"
+ENV ATTN_BACKEND="xformers"
+ENV SPCONV_ALGO="native"
+ENV PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+ENV LD_LIBRARY_PATH="/usr/local/nvidia/lib64:/usr/local/cuda/lib64"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    python3-pip \
+    python3-dev \
+    git \
+    wget \
+    ninja-build \
+    build-essential \
+    libgl1 \
+    libegl1-mesa-dev \
+    libgles2-mesa-dev \
+    libglib2.0-0 \
+    libgomp1 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    ffmpeg \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/python3 /usr/bin/python
+
+RUN pip install --no-cache-dir --upgrade pip wheel "setuptools<70" "numpy<2"
+
+# Upstream TRELLIS PyTorch + xFormers matrix for CUDA 12.1
+RUN pip install --no-cache-dir \
+    torch==2.4.0 torchvision==0.19.0 xformers==0.0.27.post2 \
+    --index-url https://download.pytorch.org/whl/cu121
+
+# Core TRELLIS + demo Python dependencies (pinned numpy<2 for extension ABI compatibility)
+RUN pip install --no-cache-dir \
+    "numpy<2" \
+    pillow imageio imageio-ffmpeg tqdm easydict opencv-python-headless scipy ninja \
+    rembg onnxruntime trimesh open3d xatlas pyvista pymeshfix igraph \
+    "transformers>=4.44,<4.50" "huggingface-hub<1.0" \
+    gradio==4.44.1 gradio_litmodel3d==0.0.1 && \
+    pip install --no-cache-dir \
+    "git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8"
+
+# Prebuilt sparse conv & Kaolin wheels matching torch 2.4.0 + CUDA 12.1
+RUN pip install --no-cache-dir spconv-cu120 && \
+    pip install --no-cache-dir kaolin -f https://nvidia-kaolin.s3.us-east-2.amazonaws.com/torch-2.4.0_cu121.html
+
+# Compile CUDA extensions for SM 8.9 (RTX 4070)
+RUN mkdir -p /tmp/ext && \
+    git clone --depth 1 https://github.com/NVlabs/nvdiffrast.git /tmp/ext/nvdiffrast && \
+    pip install --no-cache-dir --no-build-isolation /tmp/ext/nvdiffrast && \
+    git clone --recurse-submodules https://github.com/JeffreyXiang/diffoctreerast.git /tmp/ext/diffoctreerast && \
+    pip install --no-cache-dir --no-build-isolation /tmp/ext/diffoctreerast && \
+    git clone --recursive https://github.com/autonomousvision/mip-splatting.git /tmp/ext/mip-splatting && \
+    pip install --no-cache-dir --no-build-isolation /tmp/ext/mip-splatting/submodules/diff-gaussian-rasterization && \
+    rm -rf /tmp/ext
+
+# Clone upstream TRELLIS
+RUN git clone --depth 1 --recurse-submodules https://github.com/microsoft/TRELLIS.git /opt/trellis
+
+WORKDIR /opt/trellis
+ENV PYTHONPATH="/opt/trellis"
+
+COPY generate_glb.py /opt/trellis/netstorm_generate_glb.py
+
+EXPOSE 7860
