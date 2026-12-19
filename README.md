@@ -8,12 +8,12 @@ See [docs/technical-agentic-guide.md](docs/technical-agentic-guide.md) for the f
 
 ## Current Status
 
-Playable vertical foundation bootstrapped and verified:
-- **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid` (with `TileKind.Temple` & `TryConsecrateGeyser`), `GridPathfinder`, `BridgePiece` / `BridgePlacementValidator`, `StormEconomy`, `HarvesterUnit` (with path-reachability check), `HighPriestUnit`, `TurretStateMachine`, `TurretCatalog`, `TurretInstance`, and `TurretPlacementValidator`.
-- **`tests/NetStorm.Core.Tests/`**: 28 passing xUnit tests covering bridge math, placement validation, dynamic pathfinding, Harvester/Priest unit loops, Storm Power economy ticks, and turret catalog/placement/state transitions.
-- **`tools/blender/`**: Headless Blender 5.3.1 generators exporting 11 low-poly `.glb` models under budget (`island_tile`, `bridge_tile`, `geyser_pedestal`, `temple`, `turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `unit_harvester`, `unit_high_priest`), plus a **Cycles GPU (`OPTIX` / RTX 4070)** 1080p showcase diorama script (`render_cycles_showcase.py`).
-- **`tools/textures/`**: Pure-Python + `PIL` seamless 512×512 PBR texture generator (`island_stone`, `bridge_deck`, `turret_metal` albedo/normal/roughness/AO) bundled into `godot/assets/materials/*.tres`, plus local **ComfyUI CUDA** seamless-albedo API workflow (`comfyui_seamless_albedo.py`, `workflows/seamless_albedo_api.json`).
-- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with **RTX 4070 Vulkan Forward+** GI/VFX (`StormVfxController`: SDFGI, SSAO, SSIL, volumetric fog, HDR bloom, dual-layer parallax storm clouds with sheet-lightning, GPU geyser/mist/impact-spark particles), `AStarGrid2D` pathfinding, autonomous Harvesters, controllable High Priest, 5 placeable turrets with `lightning_arc.gdshader` firing arcs, and `K` live skirmish demo.
+Playable modernized vertical slice featuring the gothic sky-realm visual overhaul, core *NetStorm* mechanics, and the 12-mission Nimbus Campaign:
+- **`src/NetStorm.Core/`** (`net10.0`, zero Godot dependencies): `GridCoord`, `GridTile`, `IslandGrid` (with `TileKind.Temple` & `TryConsecrateGeyser`), `GridPathfinder`, `BridgePiece` / `BridgePlacementValidator`, `BridgeHand` (3-slot randomized Tetris hand), `StormEconomy`, `HarvesterUnit` (with path-reachability check), `HighPriestUnit`, `FuryAlignment`, `TurretStateMachine`, 11-entry `TurretCatalog` (with HP & Rain Tower self-regen), `TurretInstance`, `TurretPlacementValidator`, `CombatSystem` (bridge damage, severing & cascading collapse of disconnected bridges/turrets), `SacrificeSystem` (5-rune Altar ritual), `EnemyAiController` (multi-profile autonomous AI), and `CampaignCatalog` (12 missions across Training + Campaigns 1–3).
+- **`tests/NetStorm.Core.Tests/`**: **39 passing xUnit tests** covering bridge math, placement validation, dynamic pathfinding, Harvester/Priest unit loops, Storm Power economy ticks, combat & bridge-severing cascades, 5-rune Altar sacrifice rituals, enemy AI behavior, and campaign catalog invariants.
+- **`tools/blender/`**: Headless Blender 5.3.1 generators exporting **19 low-poly `.glb` models** under budget across `generate_starter_assets.py` (jagged mossy mountain islands & gothic arched bridges), `generate_turrets_and_units.py` (`geyser_pedestal`, `temple`, `turret_cannon`, `turret_disc`, `turret_sun`, `turret_rain`, `turret_wind`, `unit_harvester`, `unit_high_priest`), and `generate_netstorm_universe.py` (`altar`, `sun_workshop`, `golem`, `sun_blocker`, `crossbow`, `whirlibase`, `whirligig`, `sun_balloon`), plus **Cycles GPU (`OPTIX` / RTX 4070)** showcase scripts (`render_cycles_showcase.py`, `render_cycles_netstorm_v2.py` in `8.58s`).
+- **`tools/textures/` & `godot/assets/`**: **6 seamless 512×512 PBR material sets** (`island_moss_stone`, `altar_rune_stone`, `gothic_bronze`, `island_stone`, `bridge_deck`, `turret_metal`) bundled into `godot/assets/materials/*.tres`, **7 custom `.gdshader` shaders** (`cloud_abyss`, `cloud_mist_layer`, `storm_geyser`, `bridge_ghost`, `lightning_arc`, `sacrifice_beam`, `bridge_dissolve`), plus local **ComfyUI CUDA** seamless-albedo API workflow (`comfyui_seamless_albedo.py`, `workflows/seamless_albedo_api.json`).
+- **`godot/`**: Godot 4.8 `.NET` project (`NetStorm.Godot`) with **RTX 4070 Vulkan Forward+** GI/VFX (`StormVfxController`: SDFGI, SSAO, SSIL, volumetric fog, HDR bloom, dual-layer parallax storm clouds with sheet-lightning, GPU geyser/mist/impact-spark particles), `CampaignUiController` gothic-bronze HUD & **12-mission Campaign Map** (`M`, persisted to `user://campaign_progress.json`), 3-slot Bridge Hand, tech-unlocked 11-item Build Dock, `AStarGrid2D` pathfinding, Golem Priest capture → 5-rune Altar sacrifice vortex, live enemy bridge severing + cascading collapse, orbiting Whirligigs, drifting Sun Balloons, and `K` Skirmish & Sacrifice showcase.
 
 ### Quick Start (Build, Test & Run)
 
@@ -22,10 +22,12 @@ Playable vertical foundation bootstrapped and verified:
 dotnet build NetStorm.sln
 dotnet test tests/NetStorm.Core.Tests/NetStorm.Core.Tests.csproj
 
-# Regenerate modular GLB assets & Cycles GPU (OPTIX) showcase via headless Blender
+# Regenerate modular GLB assets & Cycles GPU (OPTIX) showcases via headless Blender
 blender --background --python tools/blender/generate_starter_assets.py
 blender --background --python tools/blender/generate_turrets_and_units.py
+blender --background --python tools/blender/generate_netstorm_universe.py
 blender --background --python tools/blender/render_cycles_showcase.py
+blender --background --python tools/blender/render_cycles_netstorm_v2.py
 
 # Regenerate seamless 512x512 PBR textures (deterministic pure Python + PIL)
 python3 tools/textures/generate_pbr_textures.py
@@ -48,23 +50,23 @@ godot --path godot
 
 > **TRELLIS 12 GB VRAM Tuning:** The container defaults to `ATTN_BACKEND=xformers`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, `--simplify 0.95`, and `--texture-size 512`. Model weights (~6 GB) download on first run into persistent `~/.cache/huggingface`. No host `nvcc` or `nvidia-container-toolkit` is required — `run-trellis.sh` dynamically bind-mounts host `/usr/lib64` NVIDIA libs into rootless Podman with `--security-opt label=disable`.
 
-**Controls:** `B` Bridge mode · `T` Turret mode · `P` Priest command mode · `K` Skirmish demo · `LMB` Act/Place · `R` / `RMB` Rotate bridge 90° · `Tab` or `1`–`7` Cycle shape/turret · `WASD`/Arrows Pan · Mouse Wheel Zoom.
+**Controls:** `B` Bridge · `T` Build · `P` Priest · `G` Train Golem · `M` Campaign Map · `K` Skirmish & Sacrifice showcase · `1`–`3` Bridge Hand · `R`/`RMB` Rotate 90° · `Tab` Cycle · `LMB` Act/Place · `WASD`/Arrows Pan · Wheel Zoom.
 
 ## Progress Screenshots
 
-Captured at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)** and **Blender 5.3.1 Cycles GPU (`OPTIX`, `8.86s`)**:
+Captured at **1920×1080** on **Vulkan 1.4.357 — Forward+ (`NVIDIA GeForce RTX 4070`)** and **Blender 5.3.1 Cycles GPU (`OPTIX`, `8.58s`)**:
 
-| Cycles GPU (`OPTIX`) Diorama | Live Skirmish Combat (`K`) |
+| Cycles GPU (`OPTIX`) v2 NetStorm Universe | Live Battle & 5-Rune Altar Sacrifice (`K`) |
 | :---: | :---: |
-| ![Cycles Showcase](docs/screenshots/05_cycles_rtx4070_showcase.png) | ![Skirmish Combat](docs/screenshots/07_rtx4070_skirmish_combat.png) |
+| ![Cycles v2 Diorama](docs/screenshots/08_cycles_netstorm_universe.png) | ![Live Battle and Sacrifice](docs/screenshots/11_live_battle_and_sacrifice.png) |
 
-| SDFGI & Volumetric Atmosphere | High Priest Pathing (`PRIEST` Mode) |
+| 12-Mission Campaign Archives (`M`) | Campaign Gameplay (`[C1-1] The War Begins`) |
 | :---: | :---: |
-| ![SDFGI Volumetric](docs/screenshots/06_rtx4070_sdfgi_volumetric.png) | ![High Priest](docs/screenshots/04_closeup_pbr_units.png) |
+| ![Campaign Map Overlay](docs/screenshots/10_campaign_map_overlay.png) | ![Campaign Gameplay](docs/screenshots/09_netstorm_campaign_gameplay.png) |
 
-| Bridges & Turrets (`TURRET` Mode) | Blender 5.3.1 Asset Lineup |
+| Victory Modal & Tech Unlock | NetStorm Universe `.glb` Lineup (8 New Models) |
 | :---: | :---: |
-| ![Bridges and Turrets](docs/screenshots/03_bridges_and_turrets.png) | ![Asset Lineup](docs/screenshots/01_blender_asset_lineup.png) |
+| ![Victory Modal](docs/screenshots/11b_victory_and_sacrifice_modal.png) | ![NetStorm Universe Lineup](docs/screenshots/01b_netstorm_universe_lineup.png) |
 
 ---
 
