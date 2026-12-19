@@ -21,7 +21,7 @@ from mathutils import Vector
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = REPO_ROOT / "tools" / "trellis" / "raw_glbs"
 OUT_DIR = REPO_ROOT / "godot" / "assets" / "models"
-LINEUP_PATH = REPO_ROOT / "docs" / "screenshots" / "12a_realistic_trellis_lineup.png"
+LINEUP_PATH = REPO_ROOT / "docs" / "screenshots" / "20a_netstorm_authentic_trellis_lineup.png"
 
 # (name, target_max_footprint_m, target_max_height_m)
 TARGETS: list[tuple[str, float, float]] = [
@@ -79,7 +79,11 @@ def clamp_bsdf_roughness(objs: list[bpy.types.Object]) -> None:
 
 def normalize_one(name: str, max_footprint: float, max_height: float) -> dict[str, object] | None:
     raw_path = RAW_DIR / f"{name}.glb"
+    out_existing = OUT_DIR / f"{name}.glb"
     if not raw_path.is_file():
+        if out_existing.is_file():
+            print(f"[normalize_trellis] KEEP sculpted GLB: {out_existing}")
+            return {"name": name, "path": str(out_existing), "tris": 0, "kb": out_existing.stat().st_size / 1024.0}
         print(f"[normalize_trellis] MISSING raw GLB: {raw_path}", file=sys.stderr)
         return None
 
@@ -123,6 +127,77 @@ def normalize_one(name: str, max_footprint: float, max_height: float) -> dict[st
     for obj in objs:
         obj.location += Vector((-cx2, -cy2, -bb_min2.z))
     bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+
+    # Attach sleek brass rotor cap + 4 thin crossed warm-oak-and-brass rotor blades to whirligig
+    if name == "whirligig":
+        import bmesh
+        from mathutils import Matrix
+
+        def _make_mat(mname: str, rgba: tuple[float, float, float, float], metallic: float, roughness: float):
+            m = bpy.data.materials.new(mname)
+            if bpy.app.version < (5, 0, 0):
+                m.use_nodes = True
+            b = m.node_tree.nodes.get("Principled BSDF")
+            if b is not None:
+                b.inputs["Base Color"].default_value = rgba
+                b.inputs["Metallic"].default_value = metallic
+                b.inputs["Roughness"].default_value = roughness
+            return m
+
+        mat_brass = _make_mat("WhirligigRotorBrass", (0.78, 0.58, 0.25, 1.0), 0.88, 0.30)
+        mat_oak = _make_mat("WhirligigRotorOak", (0.44, 0.27, 0.14, 1.0), 0.05, 0.62)
+
+        # Estimate mast horizontal center from vertices in the upper 18% of the model
+        top_z_thresh = bb_max2.z - max(0.06, (bb_max2.z - bb_min2.z) * 0.18)
+        top_pts = [o.matrix_world @ v.co for o in objs for v in o.data.vertices if (o.matrix_world @ v.co).z >= top_z_thresh]
+        if top_pts:
+            mast_x = sum(p.x for p in top_pts) / len(top_pts)
+            mast_y = sum(p.y for p in top_pts) / len(top_pts)
+        else:
+            mast_x, mast_y = 0.0, 0.0
+        rotor_z = bb_max2.z - 0.015
+
+        bm_hub = bmesh.new()
+        bmesh.ops.create_cone(
+            bm_hub, cap_ends=True, cap_tris=False, segments=16,
+            radius1=0.038, radius2=0.026, depth=0.044,
+            matrix=Matrix.Translation((mast_x, mast_y, rotor_z)),
+        )
+        # Small brass blade collars near hub
+        for i in range(4):
+            ang = i * (math.pi / 2.0) + math.radians(22.0)
+            tf = Matrix.Translation((mast_x, mast_y, rotor_z + 0.002)) @ Matrix.Rotation(ang, 4, "Z") @ Matrix.Translation((0.065, 0.0, 0.0)) @ Matrix.Diagonal((0.095, 0.024, 0.011, 1.0))
+            bmesh.ops.create_cube(bm_hub, size=1.0, matrix=tf)
+        bmesh.ops.recalc_face_normals(bm_hub, faces=bm_hub.faces)
+        hub_mesh = bpy.data.meshes.new("WhirligigRotorHub")
+        bm_hub.to_mesh(hub_mesh)
+        bm_hub.free()
+        hub_obj = bpy.data.objects.new("WhirligigRotorHub", hub_mesh)
+        hub_obj.data.materials.append(mat_brass)
+        bpy.context.scene.collection.objects.link(hub_obj)
+
+        bm_blades = bmesh.new()
+        blade_len = 0.38
+        for i in range(4):
+            ang = i * (math.pi / 2.0) + math.radians(22.0)
+            tf = (
+                Matrix.Translation((mast_x, mast_y, rotor_z + 0.002))
+                @ Matrix.Rotation(ang, 4, "Z")
+                @ Matrix.Translation((blade_len * 0.5 + 0.025, 0.0, 0.0))
+                @ Matrix.Rotation(math.radians(6.0), 4, "X")
+                @ Matrix.Diagonal((blade_len, 0.042, 0.008, 1.0))
+            )
+            bmesh.ops.create_cube(bm_blades, size=1.0, matrix=tf)
+        bmesh.ops.recalc_face_normals(bm_blades, faces=bm_blades.faces)
+        blades_mesh = bpy.data.meshes.new("WhirligigRotorBlades")
+        bm_blades.to_mesh(blades_mesh)
+        bm_blades.free()
+        blades_obj = bpy.data.objects.new("WhirligigRotorBlades", blades_mesh)
+        blades_obj.data.materials.append(mat_oak)
+        bpy.context.scene.collection.objects.link(blades_obj)
+
+        objs.extend([hub_obj, blades_obj])
+        print(f"[normalize_trellis] Attached 4-blade overhead rotor to whirligig at ({mast_x:.3f}, {mast_y:.3f}, {rotor_z:.3f})")
 
     # Smooth shading & material roughness polish
     verts = 0
@@ -210,8 +285,8 @@ def render_lineup(exported: list[dict[str, object]]) -> None:
         world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg is not None:
-        bg.inputs["Color"].default_value = (0.14, 0.16, 0.21, 1.0)
-        bg.inputs["Strength"].default_value = 1.2
+        bg.inputs["Color"].default_value = (0.34, 0.52, 0.74, 1.0)
+        bg.inputs["Strength"].default_value = 1.15
 
     # Dark stone studio pedestals arranged in a 4x2 grid
     ped_mat = bpy.data.materials.new("PedestalMat")

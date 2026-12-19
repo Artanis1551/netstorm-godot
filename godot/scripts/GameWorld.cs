@@ -2011,7 +2011,7 @@ public partial class GameWorld : Node3D
         {
             if (_geyserScene?.Instantiate() is Node3D geyserMesh)
             {
-                ApplyMaterialByNodeName(geyserMesh, "AltarRuneStone", _altarRuneMat);
+                ApplyMaterialByNodeName(geyserMesh, "AltarRuneStone", _islandStoneMat);
                 ApplyMaterialByNodeName(geyserMesh, "GothicBronze", _gothicBronzeMat);
                 holder.AddChild(geyserMesh);
             }
@@ -2050,7 +2050,7 @@ public partial class GameWorld : Node3D
         }
 
         // Preserve TRELLIS baked 1024x1024 PBR materials untouched on AI hero models
-        if (kind is TurretKind.Altar or TurretKind.SunWorkshop)
+        if (kind == TurretKind.SunWorkshop)
         {
             return;
         }

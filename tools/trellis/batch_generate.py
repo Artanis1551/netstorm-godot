@@ -9,9 +9,12 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import os
 import sys
 import time
 from pathlib import Path
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 
 def parse_args() -> argparse.Namespace:
@@ -35,10 +38,11 @@ def move_models(pipeline, active_keys: set[str]) -> None:
             m.cpu()
     if hasattr(pipeline, "device"):
         pass
+    torch.cuda.synchronize()
     torch.cuda.empty_cache()
 
 
-def run_low_vram(pipeline, image, seed: int):
+def run_low_vram(pipeline, image, seed: int, ss_cfg: float = 7.5):
     import torch
 
     torch.manual_seed(seed)
@@ -52,7 +56,12 @@ def run_low_vram(pipeline, image, seed: int):
     # Stage 2: sparse structure flow sampling + decoding
     move_models(pipeline, {"sparse_structure_flow_model", "sparse_structure_decoder"})
     with torch.no_grad():
-        coords = pipeline.sample_sparse_structure(cond, num_samples=1)
+        coords = pipeline.sample_sparse_structure(
+            cond,
+            num_samples=1,
+            sampler_params={"steps": 12, "cfg_strength": ss_cfg},
+        )
+    print(f"[trellis-batch]   sparse voxels: {coords.shape[0]} (seed={seed}, ss_cfg={ss_cfg})", flush=True)
 
     # Stage 3: structured latent flow sampling
     move_models(pipeline, {"slat_flow_model"})
@@ -64,18 +73,22 @@ def run_low_vram(pipeline, image, seed: int):
     gc.collect()
 
     outputs = {}
-    move_models(pipeline, {"slat_decoder_gs"})
-    with torch.no_grad():
-        outputs["gaussian"] = pipeline.models["slat_decoder_gs"](slat)
-    move_models(pipeline, set())
-    gc.collect()
-
+    # Decode mesh FIRST while VRAM is empty of Gaussian splat tensors (flexicubes peaks highest)
     move_models(pipeline, {"slat_decoder_mesh"})
     with torch.no_grad():
         outputs["mesh"] = pipeline.models["slat_decoder_mesh"](slat)
     move_models(pipeline, set())
+    gc.collect()
+    torch.cuda.synchronize()
+    torch.cuda.empty_cache()
+
+    move_models(pipeline, {"slat_decoder_gs"})
+    with torch.no_grad():
+        outputs["gaussian"] = pipeline.models["slat_decoder_gs"](slat)
+    move_models(pipeline, set())
     del slat
     gc.collect()
+    torch.cuda.synchronize()
     torch.cuda.empty_cache()
     return outputs
 
@@ -128,6 +141,7 @@ def main() -> int:
     print(f"[trellis-batch] Pipeline loaded in {time.perf_counter() - t_load:.1f}s")
 
     total = len(pending)
+    skipped: list[str] = []
     for idx, entry in enumerate(pending, start=1):
         name = entry["name"]
         image_path = Path(entry["image"])
@@ -144,7 +158,27 @@ def main() -> int:
         print(f"[trellis-batch] [{idx}/{total}] Generating {name} (seed={seed}, simplify={simplify}, tex={tex_size})...", flush=True)
         t0 = time.perf_counter()
         image = Image.open(image_path)
-        outputs = run_low_vram(pipeline, image, seed=seed)
+        outputs = None
+        for attempt_seed, ss_cfg in ((seed, 7.5), (seed + 17, 5.0), (seed + 99, 3.8)):
+            try:
+                outputs = run_low_vram(pipeline, image, seed=attempt_seed, ss_cfg=ss_cfg)
+                break
+            except (torch.cuda.OutOfMemoryError, RuntimeError) as exc:
+                if "out of memory" not in str(exc).lower():
+                    raise
+                print(
+                    f"[trellis-batch] [{idx}/{total}] OOM on {name} (seed={attempt_seed}, ss_cfg={ss_cfg}); freeing VRAM and retrying...",
+                    flush=True,
+                )
+                move_models(pipeline, set())
+                gc.collect()
+                torch.cuda.synchronize()
+                torch.cuda.empty_cache()
+        if outputs is None:
+            print(f"[trellis-batch] WARN: skipping {name} after OOM", flush=True)
+            skipped.append(name)
+            del image
+            continue
         glb = postprocessing_utils.to_glb(
             outputs["gaussian"][0],
             outputs["mesh"][0],
@@ -161,8 +195,12 @@ def main() -> int:
 
         del glb, outputs, image
         gc.collect()
-        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
+    torch.cuda.empty_cache()
 
+    if skipped:
+        print(f"[trellis-batch] DONE with skipped assets: {', '.join(skipped)}")
+        return 3
     print(f"[trellis-batch] COMPLETE! Generated {total} assets.")
     return 0
 

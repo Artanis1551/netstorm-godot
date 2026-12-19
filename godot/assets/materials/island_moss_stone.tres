@@ -20,6 +20,6 @@ ao_light_affect = 0.42
 ao_texture = ExtResource("4_ao")
 ao_texture_channel = 0
 heightmap_enabled = false
-uv1_scale = Vector3(0.42, 0.42, 0.42)
+uv1_scale = Vector3(0.38, 0.38, 0.38)
 uv1_triplanar = true
 uv1_world_triplanar = true

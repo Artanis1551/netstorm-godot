@@ -19,11 +19,11 @@ public static class StormVfxController
     {
         ProceduralSkyMaterial skyMat = new()
         {
-            SkyTopColor = new Color(0.07f, 0.15f, 0.29f),
-            SkyHorizonColor = new Color(0.36f, 0.54f, 0.74f),
-            GroundHorizonColor = new Color(0.24f, 0.39f, 0.58f),
-            GroundBottomColor = new Color(0.06f, 0.13f, 0.26f),
-            SkyEnergyMultiplier = 1.15f,
+            SkyTopColor = new Color(0.14f, 0.40f, 0.76f),
+            SkyHorizonColor = new Color(0.64f, 0.83f, 0.97f),
+            GroundHorizonColor = new Color(0.50f, 0.70f, 0.90f),
+            GroundBottomColor = new Color(0.16f, 0.36f, 0.64f),
+            SkyEnergyMultiplier = 1.25f,
         };
 
         global::Godot.Environment env = new()
@@ -31,35 +31,35 @@ public static class StormVfxController
             BackgroundMode = global::Godot.Environment.BGMode.Sky,
             Sky = new Sky { SkyMaterial = skyMat },
             AmbientLightSource = global::Godot.Environment.AmbientSource.Sky,
-            AmbientLightEnergy = 0.45f,
+            AmbientLightEnergy = 0.60f,
             TonemapMode = global::Godot.Environment.ToneMapper.Filmic,
 
             SdfgiEnabled = true,
             SdfgiUseOcclusion = true,
             SdfgiBounceFeedback = 0.65f,
-            SdfgiEnergy = 1.1f,
+            SdfgiEnergy = 1.15f,
             SdfgiMinCellSize = 0.25f,
 
             SsaoEnabled = true,
             SsaoRadius = 0.8f,
-            SsaoIntensity = 1.6f,
+            SsaoIntensity = 1.35f,
 
             SsilEnabled = true,
-            SsilIntensity = 0.6f,
+            SsilIntensity = 0.5f,
 
             GlowEnabled = true,
             GlowNormalized = true,
-            GlowIntensity = 0.65f,
-            GlowStrength = 0.9f,
-            GlowBloom = 0.18f,
-            GlowHdrThreshold = 1.05f,
+            GlowIntensity = 0.55f,
+            GlowStrength = 0.85f,
+            GlowBloom = 0.16f,
+            GlowHdrThreshold = 1.10f,
             GlowBlendMode = global::Godot.Environment.GlowBlendModeEnum.Softlight,
 
             VolumetricFogEnabled = true,
-            VolumetricFogDensity = 0.008f,
-            VolumetricFogAlbedo = new Color(0.55f, 0.72f, 0.92f),
-            VolumetricFogEmission = new Color(0.08f, 0.14f, 0.24f),
-            VolumetricFogLength = 42.0f,
+            VolumetricFogDensity = 0.0042f,
+            VolumetricFogAlbedo = new Color(0.76f, 0.86f, 0.96f),
+            VolumetricFogEmission = new Color(0.18f, 0.30f, 0.48f),
+            VolumetricFogLength = 48.0f,
         };
 
         parent.AddChild(new WorldEnvironment
@@ -71,8 +71,8 @@ public static class StormVfxController
         DirectionalLight3D sunLight = new()
         {
             Name = "SunLight",
-            LightEnergy = 1.55f,
-            LightColor = new Color(1.0f, 0.95f, 0.86f),
+            LightEnergy = 1.90f,
+            LightColor = new Color(1.0f, 0.96f, 0.88f),
             ShadowEnabled = true,
             DirectionalShadowMaxDistance = 60.0f,
             RotationDegrees = new Vector3(-52f, 38f, 0f),
@@ -82,8 +82,8 @@ public static class StormVfxController
         DirectionalLight3D skyRimLight = new()
         {
             Name = "SkyRimLight",
-            LightEnergy = 0.35f,
-            LightColor = new Color(0.58f, 0.78f, 1.0f),
+            LightEnergy = 0.48f,
+            LightColor = new Color(0.70f, 0.86f, 1.0f),
             ShadowEnabled = false,
             RotationDegrees = new Vector3(-32f, -142f, 0f),
         };

@@ -1,10 +1,10 @@
-"""Generate high-detail sculpted modular GLB assets for NetStorm: Islands at War.
+"""Generate authentic 1997 NetStorm modular GLB assets (modernized high-detail remaster).
 
 Outputs (relative to repository root):
-  - godot/assets/models/island_tile.glb     (~2,500 - 4,400 tris, 2 materials)
-  - godot/assets/models/bridge_tile.glb     (~2,000 - 3,800 tris, BridgeDeck + GothicBronze)
-  - godot/assets/models/geyser_pedestal.glb (~2,200 - 4,200 tris, AltarRuneStone + GothicBronze + GeyserCrystal)
-  - tools/blender/previews/starter_kit.png  (isometric lineup preview)
+  - godot/assets/models/island_tile.glb     (smooth grassy meadow turf + warm stratified earth cliff)
+  - godot/assets/models/bridge_tile.glb     (slender interlocking sandstone-timber Tetris sky-bridge)
+  - godot/assets/models/geyser_pedestal.glb (natural rocky crater + 7-shard erupting turquoise crystal)
+  - tools/blender/previews/starter_kit.png  (isometric preview)
 
 Usage:
   blender --background --python tools/blender/generate_starter_assets.py
@@ -106,144 +106,142 @@ def export_objects_glb(objs: list[bpy.types.Object], filename: str) -> None:
 
 
 def _pseudo_strata(x: float, y: float, z: float) -> float:
-    """Deterministic stratified rocky crag displacement matching floating basalt mountains."""
-    n1 = math.sin(x * 7.5 + z * 4.2) * math.cos(y * 7.1 - z * 3.8)
-    n2 = math.sin((x + y) * 14.3 + z * 11.7) * 0.45
-    n3 = math.cos(x * 23.0 - y * 19.0 + z * 17.0) * 0.20
-    strata = math.sin(z * 19.0 + n1 * 1.1) * 0.42
-    # Sharp ridge folding for geological basalt planes
-    ridge = 1.0 - abs(math.sin((x * 5.2 - y * 4.7) + z * 3.1))
-    return (n1 * 0.48 + n2 + n3 + strata * 0.55 + (ridge - 0.5) * 0.45)
+    n1 = math.sin(x * 7.2 + z * 4.5) * math.cos(y * 6.8 - z * 4.1)
+    n2 = math.sin((x + y) * 13.5 + z * 10.4) * 0.42
+    n3 = math.cos(x * 21.0 - y * 17.5 + z * 15.0) * 0.18
+    strata = math.sin(z * 18.0 + n1 * 1.15) * 0.46
+    ridge = 1.0 - abs(math.sin((x * 5.0 - y * 4.6) + z * 2.9))
+    return n1 * 0.45 + n2 + n3 + strata * 0.62 + (ridge - 0.5) * 0.40
 
 
 def build_island_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
-    """High-detail 1.0m x 1.0m floating island block.
+    """Authentic NetStorm lush grassy floating island with warm stratified brown earth cliff.
 
-    Surface 0: IslandMossTop (beveled flagstone deck + mossy perimeter border stones)
-    Surface 1: IslandCliffRock (stratified sculpted basalt crag spire down to y = -1.75)
+    Surface 0: IslandMossTop  (continuous smooth organic meadow turf cap flush at z = 0.0)
+    Surface 1: IslandCliffRock (warm terracotta-brown stratified crag underside to z = -1.65)
     """
-    mat_top = make_material("IslandMossTop", (0.28, 0.36, 0.25, 1.0), roughness=0.84)
-    mat_rock = make_material("IslandCliffRock", (0.20, 0.21, 0.25, 1.0), roughness=0.90)
+    mat_top = make_material("IslandMossTop", (0.28, 0.52, 0.22, 1.0), roughness=0.88)
+    mat_rock = make_material("IslandCliffRock", (0.42, 0.29, 0.20, 1.0), roughness=0.92)
 
     bm = bmesh.new()
-
-    # --- Surface 0: Subdivided beveled flagstone top deck (z = -0.14 .. 0.0) ---
-    grid_n = 4
-    step = 1.0 / grid_n
-    slab_gap = 0.008
     rng = random.Random(1997)
-    for gx in range(grid_n):
-        for gy in range(grid_n):
-            x0 = -0.5 + gx * step + slab_gap
-            x1 = -0.5 + (gx + 1) * step - slab_gap
-            y0 = -0.5 + gy * step + slab_gap
-            y1 = -0.5 + (gy + 1) * step - slab_gap
-            cx = (x0 + x1) * 0.5
-            cy = (y0 + y1) * 0.5
-            sx = x1 - x0
-            sy = y1 - y0
-            # Keep walkable surface tightly flush at z = 0.0 (micro variation <= 0.006m)
-            dz = rng.uniform(-0.005, 0.002)
-            mat_loc = bmesh.ops.create_cube(bm, size=1.0)["verts"]
-            for v in mat_loc:
-                v.co.x = cx + v.co.x * sx
-                v.co.y = cy + v.co.y * sy
-                v.co.z = (-0.075 + v.co.z * 0.15) + dz
-            slab_edges = list({e for v in mat_loc for e in v.link_edges})
-            bmesh.ops.bevel(
-                bm,
-                geom=slab_edges,
-                offset=0.014,
-                segments=2,
-                affect="EDGES",
-                clamp_overlap=True,
-            )
 
-    # Mark all slab faces as surface 0 (except underside)
-    for f in bm.faces:
-        f.material_index = 0 if f.calc_center_median().z > -0.125 else 1
+    # --- Surface 0: Smooth continuous meadow turf cap (no dungeon flagstone grid!) ---
+    nx, ny = 10, 10
+    top_verts: list[list[bmesh.types.BMVert]] = []
+    lip_verts: list[list[bmesh.types.BMVert]] = []
+    for ix in range(nx + 1):
+        u = ix / nx
+        x = -0.50 + u
+        row_t = []
+        row_l = []
+        for iy in range(ny + 1):
+            v = iy / ny
+            y = -0.50 + v
+            edge_dist = max(abs(x), abs(y))
+            # Very subtle rolling turf relief keeping center firmly walkable near z = 0.0
+            roll = math.sin(x * 5.5 + 0.4) * math.cos(y * 5.1 - 0.3) * 0.008
+            # Gentle rounded sod bevel right at outer 0.44..0.50 lip
+            lip_drop = -0.022 * max(0.0, (edge_dist - 0.42) / 0.08) ** 1.6
+            # Slightly overhang outer grass lip over the cliff face
+            swell = 1.0 + (0.032 if edge_dist > 0.48 else 0.0)
+            row_t.append(bm.verts.new((x * swell, y * swell, roll + lip_drop)))
+            row_l.append(bm.verts.new((x * (swell * 0.99), y * (swell * 0.99), -0.115 + lip_drop)))
+        top_verts.append(row_t)
+        lip_verts.append(row_l)
 
-    # Add mossy corner/edge rim pebbles tucked along outer 0.44..0.50 band
-    for _ in range(12):
-        side = rng.randint(0, 3)
-        t = rng.uniform(-0.42, 0.42)
-        if side == 0:
-            px, py = t, -0.475 + rng.uniform(-0.02, 0.03)
-        elif side == 1:
-            px, py = t, 0.475 + rng.uniform(-0.03, 0.02)
-        elif side == 2:
-            px, py = -0.475 + rng.uniform(-0.02, 0.03), t
-        else:
-            px, py = 0.475 + rng.uniform(-0.03, 0.02), t
-        rad = rng.uniform(0.035, 0.068)
-        res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rad)
+    for ix in range(nx):
+        for iy in range(ny):
+            f = bm.faces.new((
+                top_verts[ix][iy],
+                top_verts[ix + 1][iy],
+                top_verts[ix + 1][iy + 1],
+                top_verts[ix][iy + 1],
+            ))
+            f.material_index = 0
+
+    # Rounded grassy turf skirt overhanging the upper earth cliff
+    perim_t = (
+        [top_verts[i][0] for i in range(nx)]
+        + [top_verts[nx][j] for j in range(ny)]
+        + [top_verts[nx - i][ny] for i in range(nx)]
+        + [top_verts[0][ny - j] for j in range(ny)]
+    )
+    perim_l = (
+        [lip_verts[i][0] for i in range(nx)]
+        + [lip_verts[nx][j] for j in range(ny)]
+        + [lip_verts[nx - i][ny] for i in range(nx)]
+        + [lip_verts[0][ny - j] for j in range(ny)]
+    )
+    np_len = len(perim_t)
+    for k in range(np_len):
+        nk = (k + 1) % np_len
+        f = bm.faces.new((perim_t[k], perim_l[k], perim_l[nk], perim_t[nk]))
+        f.material_index = 0
+
+    # Scatter a few organic low grassy earth pebbles along the perimeter corners
+    for _ in range(8):
+        ang = rng.uniform(0.0, math.tau)
+        rad = rng.uniform(0.41, 0.48)
+        px, py = math.cos(ang) * rad, math.sin(ang) * rad
+        px = max(-0.46, min(0.46, px))
+        py = max(-0.46, min(0.46, py))
+        sr = rng.uniform(0.032, 0.056)
+        res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=sr)
         for v in res["verts"]:
-            v.co.x *= rng.uniform(0.9, 1.4)
-            v.co.y *= rng.uniform(0.9, 1.3)
-            v.co.z *= rng.uniform(0.45, 0.65)
-            v.co += Vector((px, py, -0.018))
+            v.co.x *= rng.uniform(0.9, 1.35)
+            v.co.y *= rng.uniform(0.9, 1.25)
+            v.co.z *= rng.uniform(0.38, 0.55)
+            v.co += Vector((px, py, -0.015))
             for f in v.link_faces:
                 f.material_index = 0
 
-    # --- Surface 1: High-detail sculpted floating mountain underside (z = -0.12 .. -1.75) ---
-    rings = 18
-    segs = 32
+    # --- Surface 1: Stratified warm brown earth-and-sandstone cliff underside ---
+    rings = 16
+    segs = 28
     ring_verts: list[list[bmesh.types.BMVert]] = []
     for ri in range(rings):
-        u = ri / (rings - 1)  # 0 at rim (-0.12), 1 near tip (-1.62)
-        z_base = -0.12 - (u ** 1.08) * 1.50
-        # Transition smoothly from square-rounded rim (u=0) to craggy tapered spire (u=1)
-        taper = (1.0 - u) ** 0.88
+        u = ri / (rings - 1)
+        z_base = -0.10 - (u ** 1.05) * 1.42
+        taper = (1.0 - u) ** 0.85
         r_ring = 0.50 * (0.06 + 0.94 * taper)
-        row: list[bmesh.types.BMVert] = []
+        row = []
         for si in range(segs):
             ang = (si / segs) * math.tau
             ca, sa = math.cos(ang), math.sin(ang)
-            if u < 0.25:
-                # Blend toward square corners near top deck so neighboring tiles lock tightly
-                sq_blend = 1.0 - (u / 0.25)
+            if u < 0.28:
+                sq_blend = 1.0 - (u / 0.28)
                 denom = max(abs(ca), abs(sa), 1e-4)
-                sq_x, sq_y = ca / denom * 0.50, sa / denom * 0.50
+                sq_x, sq_y = ca / denom * 0.495, sa / denom * 0.495
                 px = ca * r_ring * (1.0 - sq_blend) + sq_x * sq_blend
                 py = sa * r_ring * (1.0 - sq_blend) + sq_y * sq_blend
             else:
                 px = ca * r_ring
                 py = sa * r_ring
 
-            disp_amp = 0.018 + 0.135 * math.sin(u * math.pi)
+            disp_amp = 0.016 + 0.13 * math.sin(u * math.pi)
             d = _pseudo_strata(px, py, z_base) * disp_amp
-            # Subtle vertical ledge overhangs in upper third
-            overhang = 1.0 + (0.07 if (ri in (2, 5, 8) and si % 2 == 0) else 0.0)
-            wx = px * overhang + ca * d
-            wy = py * overhang + sa * d
-            wz = z_base + _pseudo_strata(py + 1.3, px - 0.7, z_base) * (0.032 * u)
-            row.append(bm.verts.new((wx, wy, wz)))
+            ledge = 1.0 + (0.06 if (ri in (2, 5, 9) and si % 2 == 0) else 0.0)
+            row.append(bm.verts.new((px * ledge + ca * d, py * ledge + sa * d, z_base + d * 0.20 * u)))
         ring_verts.append(row)
 
-    v_tip = bm.verts.new((0.03, -0.02, -1.75))
-
-    # Top rim cap ring (closes under the slabs cleanly)
-    v_cap_center = bm.verts.new((0.0, 0.0, -0.12))
+    v_tip = bm.verts.new((0.02, -0.02, -1.65))
+    v_cap_center = bm.verts.new((0.0, 0.0, -0.10))
     for si in range(segs):
         nsi = (si + 1) % segs
-        f_cap = bm.faces.new((v_cap_center, ring_verts[0][nsi], ring_verts[0][si]))
-        f_cap.material_index = 1
-
+        bm.faces.new((v_cap_center, ring_verts[0][nsi], ring_verts[0][si])).material_index = 1
     for ri in range(rings - 1):
         for si in range(segs):
             nsi = (si + 1) % segs
-            f = bm.faces.new((
+            bm.faces.new((
                 ring_verts[ri][si],
                 ring_verts[ri + 1][si],
                 ring_verts[ri + 1][nsi],
                 ring_verts[ri][nsi],
-            ))
-            f.material_index = 1
-
+            )).material_index = 1
     for si in range(segs):
         nsi = (si + 1) % segs
-        f_tip = bm.faces.new((ring_verts[-1][si], v_tip, ring_verts[-1][nsi]))
-        f_tip.material_index = 1
+        bm.faces.new((ring_verts[-1][si], v_tip, ring_verts[-1][nsi])).material_index = 1
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("IslandTileMesh")
@@ -255,12 +253,7 @@ def build_island_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
     bpy.context.scene.collection.objects.link(obj)
     obj.data.materials.append(mat_top)
     obj.data.materials.append(mat_rock)
-
-    # Smooth organic faces while preserving crisp beveled flagstone tops
-    for poly in obj.data.polygons:
-        poly.use_smooth = (poly.material_index == 1)
-    obj.data.update()
-
+    set_smooth(obj, True)
     apply_smart_uv(obj, angle_deg=60.0)
     return [obj]
 
@@ -271,106 +264,49 @@ def _add_beveled_box(
     size: tuple[float, float, float],
     bevel_w: float = 0.01,
     bevel_segs: int = 1,
-    mat_idx: int = 0,
     rot_z: float = 0.0,
 ) -> None:
     res = bmesh.ops.create_cube(bm, size=1.0)
     ca, sa = math.cos(rot_z), math.sin(rot_z)
     for v in res["verts"]:
-        lx = v.co.x * size[0]
-        ly = v.co.y * size[1]
-        lz = v.co.z * size[2]
+        lx, ly, lz = v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]
         v.co.x = center[0] + lx * ca - ly * sa
         v.co.y = center[1] + lx * sa + ly * ca
         v.co.z = center[2] + lz
     edges = list({e for v in res["verts"] for e in v.link_edges})
-    faces_before = set(bm.faces)
     if bevel_w > 0.0:
-        bev_res = bmesh.ops.bevel(bm, geom=edges, offset=bevel_w, segments=bevel_segs, affect="EDGES", clamp_overlap=True)
-        for f in bev_res.get("faces", []):
-            if f.is_valid:
-                f.material_index = mat_idx
-    for f in bm.faces:
-        if f.is_valid and f not in faces_before:
-            f.material_index = mat_idx
-
-
-def _add_pointed_arch_rib(
-    bm: bmesh.types.BMesh,
-    angle_z: float,
-    steps: int = 10,
-    hw: float = 0.056,
-    ht: float = 0.044,
-    mat_idx: int = 0,
-) -> None:
-    ca, sa = math.cos(angle_z), math.sin(angle_z)
-    sections: list[list[bmesh.types.BMVert]] = []
-    for i in range(steps + 1):
-        t = i / steps  # 0 at outer corbel (r=0.45, z=-0.46) -> 1 at crown (r=0.05, z=-0.16)
-        r = 0.45 * (1.0 - t) + 0.05 * t
-        # Gothic pointed arch curve
-        z = -0.46 + 0.30 * (math.sin(t * math.pi * 0.5) ** 0.72)
-        local_pts = [
-            (r - ht, -hw, z),
-            (r + ht, -hw, z),
-            (r + ht, hw, z),
-            (r - ht, hw, z),
-        ]
-        ring = []
-        for lx, ly, lz in local_pts:
-            ring.append(bm.verts.new((lx * ca - ly * sa, lx * sa + ly * ca, lz)))
-        sections.append(ring)
-
-    for s in range(steps):
-        for j in range(4):
-            nj = (j + 1) % 4
-            f = bm.faces.new((sections[s][j], sections[s][nj], sections[s + 1][nj], sections[s + 1][j]))
-            f.material_index = mat_idx
-    bm.faces.new(list(reversed(sections[0]))).material_index = mat_idx
-    bm.faces.new(sections[-1]).material_index = mat_idx
+        bmesh.ops.bevel(bm, geom=edges, offset=bevel_w, segments=bevel_segs, affect="EDGES", clamp_overlap=True)
 
 
 def build_bridge_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
-    """High-detail 1.0m x 1.0m gothic vaulted stone bridge with ornate patinated bronze rails.
+    """Iconic NetStorm slender interlocking sandstone-and-timber Tetris sky-bridge.
+
+    Cross-shaped slender arms (0.64m wide, flush to +-0.50m in all 4 cardinal directions)
+    expose airy open sky corners around bridges so Tetris spans read unmistakably like 1997 NetStorm!
 
     Mesh names preserved for GameWorld.cs material hooks:
-      - BridgeDeck   (carved stone cobblestones, kerb blocks, pointed gothic vault + keystone)
-      - GothicBronze (low parapet filigree rails <= 0.14m tall, corner finials, rivets)
+      - BridgeDeck
+      - GothicBronze
     """
-    mat_deck = make_material("BridgeDeckMat", (0.48, 0.42, 0.34, 1.0), roughness=0.72)
-    mat_bronze = make_material("GothicBronzeMat", (0.52, 0.40, 0.23, 1.0), roughness=0.38, metallic=0.80)
+    mat_deck = make_material("BridgeDeckMat", (0.68, 0.56, 0.39, 1.0), roughness=0.72)
+    mat_trim = make_material("GothicBronzeMat", (0.48, 0.33, 0.17, 1.0), roughness=0.52, metallic=0.45)
 
-    # --- 1) BridgeDeck ---
+    # --- 1) BridgeDeck (slender interlocking sandstone cross walkway + center keystone) ---
     bm_deck = bmesh.new()
-    # Main flush stone slab
-    _add_beveled_box(bm_deck, (0.0, 0.0, -0.075), (0.98, 0.98, 0.15), bevel_w=0.018, bevel_segs=2)
+    # Central square hub (flush at z = 0.0)
+    _add_beveled_box(bm_deck, (0.0, 0.0, -0.055), (0.68, 0.68, 0.11), bevel_w=0.014, bevel_segs=2)
+    # 4 cardinal arms reaching +-0.50m cleanly to lock flush with neighbors/islands
+    _add_beveled_box(bm_deck, (0.0, 0.0, -0.052), (1.00, 0.56, 0.104), bevel_w=0.012, bevel_segs=2)
+    _add_beveled_box(bm_deck, (0.0, 0.0, -0.052), (0.56, 1.00, 0.104), bevel_w=0.012, bevel_segs=2)
 
-    # Individual carved top kerb blocks forming subtle walking grid channels
-    for gx in (-0.32, 0.0, 0.32):
-        for gy in (-0.32, 0.0, 0.32):
-            _add_beveled_box(bm_deck, (gx, gy, -0.010), (0.295, 0.295, 0.028), bevel_w=0.011, bevel_segs=2)
+    # Raised beveled sandstone stepping slabs along center & cardinal arms
+    _add_beveled_box(bm_deck, (0.0, 0.0, -0.006), (0.40, 0.40, 0.018), bevel_w=0.007, bevel_segs=2)
+    for ox, oy in ((0.33, 0.0), (-0.33, 0.0), (0.0, 0.33), (0.0, -0.33)):
+        sx, sy = (0.28, 0.42) if abs(ox) > 0.1 else (0.42, 0.28)
+        _add_beveled_box(bm_deck, (ox, oy, -0.006), (sx, sy, 0.018), bevel_w=0.007, bevel_segs=2)
 
-    # Outer corbel pilasters & sculpted gothic pointed-arch vault ribs underneath
-    for i in range(4):
-        ang = i * math.pi * 0.5
-        ca, sa = math.cos(ang), math.sin(ang)
-        _add_beveled_box(bm_deck, (ca * 0.42, sa * 0.42, -0.29), (0.14, 0.22, 0.32), bevel_w=0.016, bevel_segs=2, rot_z=ang)
-        _add_pointed_arch_rib(bm_deck, ang, steps=12, hw=0.068, ht=0.046)
-        # Diagonal secondary gothic cross-ribs
-        _add_pointed_arch_rib(bm_deck, ang + math.pi * 0.25, steps=10, hw=0.040, ht=0.032)
-
-    # Central sculpted octagonal vault keystone pendant
-    res_k = bmesh.ops.create_cone(
-        bm_deck,
-        cap_ends=True,
-        cap_tris=False,
-        segments=8,
-        radius1=0.055,
-        radius2=0.145,
-        depth=0.22,
-    )
-    for v in res_k["verts"]:
-        v.co.z -= 0.255
+    # Tapered stone under-pier cradle supporting the deck
+    _add_beveled_box(bm_deck, (0.0, 0.0, -0.175), (0.44, 0.44, 0.14), bevel_w=0.015, bevel_segs=2)
 
     bmesh.ops.recalc_face_normals(bm_deck, faces=bm_deck.faces)
     deck_mesh = bpy.data.meshes.new("BridgeDeckMesh")
@@ -383,33 +319,45 @@ def build_bridge_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
     set_smooth(deck_obj, False)
     apply_smart_uv(deck_obj)
 
-    # --- 2) GothicBronze (low decorative corner finials, rivet studs, and lancet rail trims) ---
+    # --- 2) GothicBronze (warm timber-and-brass corner truss rails, pegs & arched struts) ---
     bm_br = bmesh.new()
-    for sx in (-0.43, 0.43):
-        for sy in (-0.43, 0.43):
-            # Stepped gothic corner bollard/finial (height <= 0.135m)
-            _add_beveled_box(bm_br, (sx, sy, 0.035), (0.095, 0.095, 0.07), bevel_w=0.012, bevel_segs=2)
-            _add_beveled_box(bm_br, (sx, sy, 0.088), (0.068, 0.068, 0.042), bevel_w=0.008, bevel_segs=2)
-            res_fin = bmesh.ops.create_cone(bm_br, cap_ends=True, segments=6, radius1=0.032, radius2=0.006, depth=0.048)
-            for v in res_fin["verts"]:
-                v.co += Vector((sx, sy, 0.118))
+    # 4 corner timber/brass anchor pegs sitting at the inside corners of the cross
+    for sx in (-0.31, 0.31):
+        for sy in (-0.31, 0.31):
+            _add_beveled_box(bm_br, (sx, sy, 0.042), (0.088, 0.088, 0.095), bevel_w=0.010, bevel_segs=2)
+            res_cap = bmesh.ops.create_cone(bm_br, cap_ends=True, segments=6, radius1=0.036, radius2=0.008, depth=0.045)
+            for v in res_cap["verts"]:
+                v.co += Vector((sx, sy, 0.105))
 
-    # Recessed metallic trim bands along all 4 deck skirts + tiny bronze rivets
+    # Diagonal timber/bronze under-bracing trusses connecting arms down to central pier
     for i in range(4):
         ang = i * math.pi * 0.5
         ca, sa = math.cos(ang), math.sin(ang)
-        _add_beveled_box(bm_br, (ca * 0.492, sa * 0.492, -0.055), (0.022, 0.84, 0.048), bevel_w=0.005, bevel_segs=1, rot_z=ang)
-        for rv in (-0.30, -0.15, 0.0, 0.15, 0.30):
-            rx = ca * 0.504 - sa * rv
-            ry = sa * 0.504 + ca * rv
-            res_rv = bmesh.ops.create_icosphere(bm_br, subdivisions=1, radius=0.013)
-            for v in res_rv["verts"]:
-                v.co += Vector((rx, ry, -0.055))
+        # Side wooden rail curb bars along each arm
+        for side in (-0.275, 0.275):
+            rx = ca * 0.40 - sa * side
+            ry = sa * 0.40 + ca * side
+            _add_beveled_box(bm_br, (rx, ry, 0.016), (0.18, 0.045, 0.042), bevel_w=0.006, bevel_segs=1, rot_z=ang)
+        # Diagonal arched under-strut from arm edge to pier base
+        steps = 8
+        rings: list[list[bmesh.types.BMVert]] = []
+        for s in range(steps + 1):
+            t = s / steps
+            r = 0.46 * (1.0 - t) + 0.12 * t
+            z = -0.09 - 0.19 * (t ** 0.72)
+            pts = [(r, -0.042, z - 0.032), (r, 0.042, z - 0.032), (r, 0.042, z + 0.032), (r, -0.042, z + 0.032)]
+            rings.append([bm_br.verts.new((lx * ca - ly * sa, lx * sa + ly * ca, lz)) for lx, ly, lz in pts])
+        for s in range(steps):
+            for j in range(4):
+                nj = (j + 1) % 4
+                bm_br.faces.new((rings[s][j], rings[s][nj], rings[s + 1][nj], rings[s + 1][j]))
+        bm_br.faces.new(list(reversed(rings[0])))
+        bm_br.faces.new(rings[-1])
 
-    # Underside hanging bronze boss rosette beneath the keystone
-    res_boss = bmesh.ops.create_uvsphere(bm_br, u_segments=12, v_segments=8, radius=0.048)
+    # Central hanging brass rosette under the bridge
+    res_boss = bmesh.ops.create_cone(bm_br, cap_ends=True, segments=8, radius1=0.025, radius2=0.11, depth=0.13)
     for v in res_boss["verts"]:
-        v.co.z = v.co.z * 0.8 - 0.375
+        v.co.z -= 0.295
 
     bmesh.ops.recalc_face_normals(bm_br, faces=bm_br.faces)
     br_mesh = bpy.data.meshes.new("GothicBronzeMesh")
@@ -418,7 +366,7 @@ def build_bridge_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
     br_obj = bpy.data.objects.new("GothicBronze", br_mesh)
     br_obj.location = (offset_x, 0.0, 0.0)
     bpy.context.scene.collection.objects.link(br_obj)
-    br_obj.data.materials.append(mat_bronze)
+    br_obj.data.materials.append(mat_trim)
     set_smooth(br_obj, True)
     apply_smart_uv(br_obj)
 
@@ -426,120 +374,84 @@ def build_bridge_tile(offset_x: float = 0.0) -> list[bpy.types.Object]:
 
 
 def build_geyser_pedestal(offset_x: float = 0.0) -> list[bpy.types.Object]:
-    """High-detail octagonal sanctuary geyser pedestal with bronze containment claws and storm crystal.
+    """Natural rocky NetStorm Storm Geyser crater erupting with glowing turquoise crystals.
 
     Mesh names preserved for GameWorld.cs material hooks:
-      - AltarRuneStone
-      - GothicBronze
-      - GeyserCrystal
+      - AltarRuneStone (natural jagged rocky crater mound)
+      - GeyserCrystal  (7 tall faceted turquoise-cyan translucent storm crystal shards)
     """
-    mat_stone = make_material("AltarRuneStoneMat", (0.24, 0.25, 0.30, 1.0), roughness=0.68)
-    mat_bronze = make_material("GothicBronzeMat", (0.56, 0.42, 0.24, 1.0), roughness=0.34, metallic=0.84)
+    mat_rock = make_material("AltarRuneStoneMat", (0.44, 0.31, 0.22, 1.0), roughness=0.86)
     mat_crystal = make_material(
         "GeyserCrystalMat",
-        (0.16, 0.86, 1.0, 1.0),
-        roughness=0.14,
-        metallic=0.15,
-        emission_color=(0.18, 0.88, 1.0, 1.0),
-        emission_strength=4.2,
+        (0.14, 0.90, 1.0, 1.0),
+        roughness=0.10,
+        metallic=0.12,
+        emission_color=(0.16, 0.92, 1.0, 1.0),
+        emission_strength=5.0,
     )
 
-    # --- 1) AltarRuneStone (3-tier octagonal rune basin) ---
-    bm_st = bmesh.new()
-    tiers = [
-        (0.47, 0.44, 0.10, 0.05),
-        (0.40, 0.37, 0.11, 0.145),
-        (0.35, 0.33, 0.07, 0.225),
+    rng = random.Random(1998)
+    # --- 1) AltarRuneStone (natural jagged rocky volcanic crater ring) ---
+    bm_rk = bmesh.new()
+    segs = 20
+    rings = [
+        (0.49, 0.00),
+        (0.44, 0.14),
+        (0.32, 0.22),
+        (0.24, 0.06),
     ]
-    for r1, r2, h, zc in tiers:
-        res = bmesh.ops.create_cone(bm_st, cap_ends=True, segments=8, radius1=r1, radius2=r2, depth=h)
+    rv: list[list[bmesh.types.BMVert]] = []
+    for ri, (rad, hz) in enumerate(rings):
+        row = []
+        for si in range(segs):
+            ang = si * math.tau / segs
+            jit = rng.uniform(-0.045, 0.045) if ri > 0 else rng.uniform(-0.02, 0.02)
+            zj = rng.uniform(-0.035, 0.055) if ri in (1, 2) else 0.0
+            row.append(bm_rk.verts.new((math.cos(ang) * (rad + jit), math.sin(ang) * (rad + jit), max(0.0, hz + zj))))
+        rv.append(row)
+
+    v_pit = bm_rk.verts.new((0.0, 0.0, 0.02))
+    for ri in range(len(rings) - 1):
+        for si in range(segs):
+            nsi = (si + 1) % segs
+            bm_rk.faces.new((rv[ri][si], rv[ri][nsi], rv[ri + 1][nsi], rv[ri + 1][si]))
+    for si in range(segs):
+        nsi = (si + 1) % segs
+        bm_rk.faces.new((rv[-1][si], rv[-1][nsi], v_pit))
+
+    # Add 10 angular fractured boulders ringing the geyser mouth
+    for k in range(10):
+        ang = k * math.tau / 10 + rng.uniform(-0.14, 0.14)
+        rad = rng.uniform(0.30, 0.42)
+        sr = rng.uniform(0.075, 0.13)
+        res = bmesh.ops.create_icosphere(bm_rk, subdivisions=1, radius=sr)
         for v in res["verts"]:
-            # Rotate 22.5 deg for flat cardinal faces
-            ang = math.radians(22.5)
-            nx = v.co.x * math.cos(ang) - v.co.y * math.sin(ang)
-            ny = v.co.x * math.sin(ang) + v.co.y * math.cos(ang)
-            v.co = Vector((nx, ny, v.co.z + zc))
-    bmesh.ops.bevel(bm_st, geom=bm_st.edges, offset=0.012, segments=2, affect="EDGES", clamp_overlap=True)
-    bmesh.ops.recalc_face_normals(bm_st, faces=bm_st.faces)
+            v.co.x *= rng.uniform(0.8, 1.3)
+            v.co.y *= rng.uniform(0.8, 1.3)
+            v.co.z *= rng.uniform(0.65, 1.15)
+            v.co += Vector((math.cos(ang) * rad, math.sin(ang) * rad, 0.08 + rng.uniform(0.0, 0.08)))
 
-    st_mesh = bpy.data.meshes.new("AltarRuneStoneMesh")
-    bm_st.to_mesh(st_mesh)
-    bm_st.free()
-    st_obj = bpy.data.objects.new("AltarRuneStone", st_mesh)
-    st_obj.location = (offset_x, 0.0, 0.0)
-    bpy.context.scene.collection.objects.link(st_obj)
-    st_obj.data.materials.append(mat_stone)
-    set_smooth(st_obj, False)
-    apply_smart_uv(st_obj)
+    bmesh.ops.recalc_face_normals(bm_rk, faces=bm_rk.faces)
+    rk_mesh = bpy.data.meshes.new("AltarRuneStoneMesh")
+    bm_rk.to_mesh(rk_mesh)
+    bm_rk.free()
+    rk_obj = bpy.data.objects.new("AltarRuneStone", rk_mesh)
+    rk_obj.location = (offset_x, 0.0, 0.0)
+    bpy.context.scene.collection.objects.link(rk_obj)
+    rk_obj.data.materials.append(mat_rock)
+    set_smooth(rk_obj, False)
+    apply_smart_uv(rk_obj)
 
-    # --- 2) GothicBronze (8 inward-arching ornate containment claws + ring collar) ---
-    bm_br = bmesh.new()
-    # Collar ring framing the crystal well
-    segs = 24
-    r_maj = 0.295
-    r_min = 0.028
-    torus_rings: list[list[bmesh.types.BMVert]] = []
-    for i in range(segs):
-        phi = i * math.tau / segs
-        cp, sp = math.cos(phi), math.sin(phi)
-        ring = []
-        for j in range(8):
-            th = j * math.tau / 8
-            ct, st = math.cos(th), math.sin(th)
-            rr = r_maj + r_min * ct
-            ring.append(bm_br.verts.new((rr * cp, rr * sp, 0.265 + r_min * st)))
-        torus_rings.append(ring)
-    for i in range(segs):
-        ni = (i + 1) % segs
-        for j in range(8):
-            nj = (j + 1) % 8
-            bm_br.faces.new((torus_rings[i][j], torus_rings[ni][j], torus_rings[ni][nj], torus_rings[i][nj]))
-
-    # 8 curved gothic claws reaching around the glowing crystal
-    for k in range(8):
-        ang = k * math.tau / 8
-        ca, sa = math.cos(ang), math.sin(ang)
-        claw_steps = 8
-        claw_rings: list[list[bmesh.types.BMVert]] = []
-        for s in range(claw_steps + 1):
-            t = s / claw_steps
-            rad = 0.42 - 0.17 * math.sin(t * math.pi * 0.65)
-            z = 0.08 + t * 0.56
-            w = 0.036 * (1.0 - 0.62 * t)
-            th = 0.026 * (1.0 - 0.55 * t)
-            pts = [
-                (rad - th, -w, z),
-                (rad + th, -w, z),
-                (rad + th, w, z),
-                (rad - th, w, z),
-            ]
-            claw_rings.append([bm_br.verts.new((lx * ca - ly * sa, lx * sa + ly * ca, lz)) for lx, ly, lz in pts])
-        for s in range(claw_steps):
-            for j in range(4):
-                nj = (j + 1) % 4
-                bm_br.faces.new((claw_rings[s][j], claw_rings[s][nj], claw_rings[s + 1][nj], claw_rings[s + 1][j]))
-        bm_br.faces.new(list(reversed(claw_rings[0])))
-        bm_br.faces.new(claw_rings[-1])
-
-    bmesh.ops.recalc_face_normals(bm_br, faces=bm_br.faces)
-    br_mesh = bpy.data.meshes.new("GothicBronzeGeyserMesh")
-    bm_br.to_mesh(br_mesh)
-    bm_br.free()
-    br_obj = bpy.data.objects.new("GothicBronze", br_mesh)
-    br_obj.location = (offset_x, 0.0, 0.0)
-    bpy.context.scene.collection.objects.link(br_obj)
-    br_obj.data.materials.append(mat_bronze)
-    set_smooth(br_obj, True)
-    apply_smart_uv(br_obj)
-
-    # --- 3) GeyserCrystal (faceted main spire + 4 angled shard crystals) ---
+    # --- 2) GeyserCrystal (dramatic 7-shard turquoise Storm Crystal eruption) ---
     bm_cr = bmesh.new()
     shards = [
-        (0.0, 0.0, 0.44, 0.16, 0.02, 0.56, 0.0, 0.0),
-        (0.11, 0.07, 0.34, 0.075, 0.01, 0.32, 0.24, -0.18),
-        (-0.10, 0.08, 0.33, 0.068, 0.01, 0.29, -0.22, -0.20),
-        (0.06, -0.11, 0.32, 0.065, 0.01, 0.27, 0.18, 0.26),
-        (-0.08, -0.09, 0.35, 0.072, 0.01, 0.31, -0.20, 0.22),
+        (0.00, 0.00, 0.46, 0.15, 0.015, 0.78, 0.04, -0.03),
+        (0.13, 0.06, 0.34, 0.085, 0.012, 0.48, 0.28, -0.22),
+        (-0.12, 0.09, 0.36, 0.082, 0.012, 0.52, -0.24, -0.25),
+        (0.08, -0.13, 0.30, 0.072, 0.010, 0.40, 0.22, 0.30),
+        (-0.10, -0.11, 0.33, 0.078, 0.012, 0.44, -0.28, 0.24),
+        (0.02, 0.16, 0.28, 0.065, 0.010, 0.36, -0.34, 0.06),
+        (-0.17, -0.01, 0.26, 0.060, 0.009, 0.32, 0.08, -0.38),
     ]
     for cx, cy, cz, r1, r2, h, rx, ry in shards:
         res = bmesh.ops.create_cone(bm_cr, cap_ends=True, segments=6, radius1=r1, radius2=r2, depth=h)
@@ -563,7 +475,7 @@ def build_geyser_pedestal(offset_x: float = 0.0) -> list[bpy.types.Object]:
     set_smooth(cr_obj, False)
     apply_smart_uv(cr_obj)
 
-    return [st_obj, br_obj, cr_obj]
+    return [rk_obj, cr_obj]
 
 
 def render_lineup_preview(preview_path: Path) -> None:
@@ -586,7 +498,7 @@ def render_lineup_preview(preview_path: Path) -> None:
     scene.camera = cam_obj
 
     light_data = bpy.data.lights.new(name="KeyLight", type="SUN")
-    light_data.energy = 3.6
+    light_data.energy = 3.8
     light_obj = bpy.data.objects.new(name="KeyLight", object_data=light_data)
     scene.collection.objects.link(light_obj)
     light_obj.rotation_euler = (math.radians(48.0), math.radians(12.0), math.radians(32.0))

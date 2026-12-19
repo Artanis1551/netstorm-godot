@@ -1,11 +1,11 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, unshaded;
 
-uniform vec4 mist_cool : source_color = vec4(0.42, 0.62, 0.84, 1.0);
-uniform vec4 mist_highlight : source_color = vec4(0.80, 0.90, 0.99, 1.0);
+uniform vec4 mist_cool : source_color = vec4(0.72, 0.85, 0.96, 1.0);
+uniform vec4 mist_highlight : source_color = vec4(0.98, 0.99, 1.0, 1.0);
 uniform float drift_speed = 0.032;
 uniform float scale = 0.085;
-uniform float max_alpha = 0.25;
+uniform float max_alpha = 0.30;
 
 varying vec3 world_pos;
 

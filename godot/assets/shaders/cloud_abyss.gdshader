@@ -1,13 +1,13 @@
 shader_type spatial;
 render_mode cull_back, unshaded;
 
-uniform vec4 deep_sky : source_color = vec4(0.06, 0.14, 0.28, 1.0);
-uniform vec4 cloud_mid : source_color = vec4(0.24, 0.40, 0.60, 1.0);
-uniform vec4 cloud_highlight : source_color = vec4(0.76, 0.85, 0.94, 1.0);
-uniform vec4 horizon_warm : source_color = vec4(0.46, 0.41, 0.46, 1.0);
-uniform vec4 horizon_cool : source_color = vec4(0.14, 0.26, 0.46, 1.0);
-uniform vec4 lightning_color : source_color = vec4(0.55, 0.84, 1.0, 1.0);
-uniform float lightning_intensity = 0.72;
+uniform vec4 deep_sky : source_color = vec4(0.18, 0.39, 0.68, 1.0);
+uniform vec4 cloud_mid : source_color = vec4(0.56, 0.73, 0.89, 1.0);
+uniform vec4 cloud_highlight : source_color = vec4(0.95, 0.97, 1.0, 1.0);
+uniform vec4 horizon_warm : source_color = vec4(0.88, 0.84, 0.78, 1.0);
+uniform vec4 horizon_cool : source_color = vec4(0.32, 0.56, 0.82, 1.0);
+uniform vec4 lightning_color : source_color = vec4(0.70, 0.92, 1.0, 1.0);
+uniform float lightning_intensity = 0.55;
 uniform float drift_speed = 0.015;
 uniform float scale = 0.055;
 

@@ -1,20 +1,20 @@
-"""Generate high-detail procedural gothic-arcane turret GLB assets for NetStorm.
+"""Generate authentic 1997 NetStorm high-detail procedural turret GLB assets.
 
 Outputs (relative to repository root):
-  - godot/assets/models/turret_cannon.glb  (2,500-7,000 tris, <= 0.92m, h ~1.05m)
-  - godot/assets/models/turret_disc.glb    (2,500-7,000 tris, <= 0.92m, h ~1.08m)
-  - godot/assets/models/turret_sun.glb     (2,500-7,000 tris, <= 0.88m, h ~1.58m)
-  - godot/assets/models/turret_rain.glb    (2,500-7,000 tris, <= 0.88m, h ~1.55m)
-  - godot/assets/models/turret_wind.glb    (2,500-7,000 tris, <= 0.88m, h ~1.56m)
-  - godot/assets/models/crossbow.glb       (2,500-7,000 tris, <= 0.92m, h ~1.02m)
-  - godot/assets/models/whirlibase.glb     (2,500-7,000 tris, <= 0.94m, h ~0.55m)
-  - godot/assets/models/sun_blocker.glb    (2,500-7,000 tris, <= 0.94m, h ~1.05m)
-  - tools/blender/previews/high_detail_turrets.png (1600x900 4x2 studio lineup)
+  - godot/assets/models/turret_cannon.glb  (2,500-6,500 tris, <= 0.92m, Thunder Cannon)
+  - godot/assets/models/turret_disc.glb    (2,500-6,500 tris, <= 0.92m, Sun Disc Thrower)
+  - godot/assets/models/turret_sun.glb     (2,500-6,500 tris, <= 0.88m, Sun Tower)
+  - godot/assets/models/turret_rain.glb    (2,500-6,500 tris, <= 0.88m, Rain / Ice Tower)
+  - godot/assets/models/turret_wind.glb    (2,500-6,500 tris, <= 0.90m, Wind Tower)
+  - godot/assets/models/crossbow.glb       (2,500-6,500 tris, <= 0.92m, Wind Crossbow)
+  - godot/assets/models/whirlibase.glb     (2,500-6,500 tris, <= 0.94m, Whirlibase Sky-Dock)
+  - godot/assets/models/sun_blocker.glb    (2,500-6,500 tris, <= 0.94m, Sun Blocker Bastion)
+  - tools/blender/previews/high_detail_turrets.png (1600x900 4x2 sunlit studio lineup)
 
 Coordinate convention:
   - 1.0m per grid tile.
   - Blender +Z up -> glTF/Godot +Y up (export_yup=True).
-  - Origin at base center (0, 0, 0), min_z == 0.0.
+  - Origin at base center (0, 0, 0), min_z == 0.0000.
 
 Usage:
   blender --background --python tools/blender/generate_high_detail_turrets.py
@@ -35,7 +35,7 @@ OUT_DIR = REPO_ROOT / "godot" / "assets" / "models"
 PREVIEW_PATH = REPO_ROOT / "tools" / "blender" / "previews" / "high_detail_turrets.png"
 
 MIN_TRIS = 2500
-MAX_TRIS = 7000
+MAX_TRIS = 6500
 
 
 # ---------------------------------------------------------------------------
@@ -80,63 +80,75 @@ def make_material(
 
 
 def get_palette() -> dict[str, bpy.types.Material]:
-    """Return exact Godot-bound NetStorm material palette."""
+    """Return exact Godot-bound 1997 NetStorm sunlit material palette."""
     return {
         "stone": make_material(
             "Mat_AltarRuneStone",
-            (0.14, 0.15, 0.18, 1.0),
-            roughness=0.65,
-            metallic=0.06,
+            (0.70, 0.57, 0.40, 1.0),
+            roughness=0.78,
+            metallic=0.0,
         ),
         "bronze": make_material(
             "Mat_GothicBronze",
-            (0.62, 0.45, 0.21, 1.0),
-            roughness=0.34,
-            metallic=0.84,
+            (0.72, 0.50, 0.24, 1.0),
+            roughness=0.32,
+            metallic=0.82,
         ),
         "steel": make_material(
             "Mat_StormSteel",
-            (0.22, 0.25, 0.30, 1.0),
+            (0.26, 0.28, 0.32, 1.0),
             roughness=0.36,
             metallic=0.80,
         ),
         "moss": make_material(
             "Mat_IslandMoss",
-            (0.21, 0.34, 0.19, 1.0),
+            (0.28, 0.52, 0.22, 1.0),
             roughness=0.86,
+            metallic=0.0,
+        ),
+        "timber": make_material(
+            "Mat_TimberOak",
+            (0.42, 0.26, 0.14, 1.0),
+            roughness=0.72,
+            metallic=0.0,
+        ),
+        "canvas": make_material(
+            "Mat_CanvasCream",
+            (0.92, 0.88, 0.76, 1.0),
+            roughness=0.84,
             metallic=0.0,
         ),
         "cyan": make_material(
             "Mat_Crystal_Cyan",
-            (0.15, 0.88, 1.0, 1.0),
+            (0.15, 0.90, 1.0, 1.0),
             roughness=0.12,
             metallic=0.08,
-            emission_color=(0.15, 0.88, 1.0, 1.0),
-            emission_strength=4.5,
+            emission_color=(0.15, 0.90, 1.0, 1.0),
+            emission_strength=4.8,
         ),
         "gold": make_material(
             "Mat_Crystal_Gold",
-            (1.0, 0.72, 0.14, 1.0),
+            (1.0, 0.78, 0.16, 1.0),
             roughness=0.12,
             metallic=0.08,
-            emission_color=(1.0, 0.72, 0.14, 1.0),
-            emission_strength=4.5,
+            emission_color=(1.0, 0.78, 0.16, 1.0),
+            emission_strength=4.8,
         ),
         "emerald": make_material(
             "Mat_Crystal_Emerald",
-            (0.16, 0.92, 0.56, 1.0),
+            (0.16, 0.92, 0.74, 1.0),
             roughness=0.12,
             metallic=0.08,
-            emission_color=(0.16, 0.92, 0.56, 1.0),
-            emission_strength=4.5,
+            emission_color=(0.16, 0.92, 0.74, 1.0),
+            emission_strength=4.8,
         ),
         "azure": make_material(
             "Mat_Crystal_Azure",
-            (0.40, 0.80, 1.0, 1.0),
+            (0.45, 0.84, 1.0, 1.0),
             roughness=0.12,
             metallic=0.08,
-            emission_color=(0.40, 0.80, 1.0, 1.0),
-            emission_strength=4.5,
+            emission_color=(0.45, 0.84, 1.0, 1.0),
+            emission_strength=4.8,
         ),
     }
 
@@ -224,7 +236,7 @@ def make_box(
     size: tuple[float, float, float],
     location: tuple[float, float, float],
     material: bpy.types.Material,
-    bevel_width: float = 0.012,
+    bevel_width: float = 0.010,
     bevel_segments: int = 1,
     rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> bpy.types.Object:
@@ -387,7 +399,7 @@ def make_swept_beam(
     material: bpy.types.Material,
     location: tuple[float, float, float] = (0.0, 0.0, 0.0),
     rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
-    bevel_width: float = 0.004,
+    bevel_width: float = 0.003,
     chamfer_corners: bool = True,
 ) -> bpy.types.Object:
     """Sweep a chamfered or rectangular profile along a 3D polyline."""
@@ -452,6 +464,33 @@ def make_swept_beam(
     )
 
 
+def make_strut(
+    name: str,
+    p0: tuple[float, float, float],
+    p1: tuple[float, float, float],
+    radius: float,
+    vertices: int,
+    material: bpy.types.Material,
+    bevel_width: float = 0.0,
+) -> bpy.types.Object:
+    """Create a beam/cylinder connecting two 3D points p0 -> p1."""
+    v0 = Vector(p0)
+    v1 = Vector(p1)
+    vec = v1 - v0
+    mid = (v0 + v1) * 0.5
+    rot = vec.to_track_quat("Z", "Y").to_euler()
+    return make_cyl(
+        name,
+        vertices=vertices,
+        radius=radius,
+        depth=vec.length,
+        location=tuple(mid),
+        material=material,
+        bevel_width=bevel_width,
+        rotation=tuple(rot),
+    )
+
+
 def make_gear_wheel(
     name: str,
     outer_r: float,
@@ -463,7 +502,7 @@ def make_gear_wheel(
     location: tuple[float, float, float] = (0.0, 0.0, 0.0),
     rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
 ) -> bpy.types.Object:
-    """Create a cogged brass/steel gear wheel with beveled teeth."""
+    """Create a cogged brass/steel gear wheel."""
     bm = bmesh.new()
     hz = thickness * 0.5
     steps = teeth * 4
@@ -476,7 +515,6 @@ def make_gear_wheel(
         ang = (2.0 * math.pi * i) / steps
         phase = i % 4
         r = outer_r if phase in (1, 2) else root_r
-        # Taper tooth tip slightly
         if phase == 1:
             ang -= 0.08 * (2.0 * math.pi / teeth)
         elif phase == 2:
@@ -514,6 +552,7 @@ def make_crystal_prism(
     location: tuple[float, float, float] = (0.0, 0.0, 0.0),
     rotation: tuple[float, float, float] = (0.0, 0.0, 0.0),
     body_ratio: float = 0.52,
+    taper: float = 0.90,
 ) -> bpy.types.Object:
     """Create a crisp flat-shaded faceted gem/quartz crystal."""
     bm = bmesh.new()
@@ -526,9 +565,10 @@ def make_crystal_prism(
     lower_ring: list[bmesh.types.BMVert] = []
     for i in range(sides):
         ang = (2.0 * math.pi * i) / sides
-        r = radius * (0.94 if i % 2 else 1.04)
-        upper_ring.append(bm.verts.new((r * math.cos(ang), r * math.sin(ang), body_h)))
-        lower_ring.append(bm.verts.new((r * math.cos(ang), r * math.sin(ang), -body_h)))
+        r_lo = radius * (0.94 if i % 2 else 1.04)
+        r_hi = r_lo * taper
+        upper_ring.append(bm.verts.new((r_hi * math.cos(ang), r_hi * math.sin(ang), body_h)))
+        lower_ring.append(bm.verts.new((r_lo * math.cos(ang), r_lo * math.sin(ang), -body_h)))
 
     for i in range(sides):
         ni = (i + 1) % sides
@@ -544,10 +584,11 @@ def make_crystal_orb_cut(
     radius: float,
     material: bpy.types.Material,
     location: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    subdivisions: int = 1,
 ) -> bpy.types.Object:
     """Create a flat-shaded multi-faceted gem-cut sphere/orb."""
     ensure_object_mode()
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=radius, location=location)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions, radius=radius, location=location)
     obj = bpy.context.active_object
     obj.name = name
     return finalize_part(obj, material=material, bevel_width=0.0)
@@ -586,282 +627,221 @@ def make_rivet_ring(
     return [make_bmesh_part(f"{prefix}_Rivets", bm, material, smooth_angle_deg=45.0)]
 
 
-def make_gothic_arch_trim(
-    name: str,
-    width: float,
-    height: float,
-    depth: float,
-    material: bpy.types.Material,
-    location: tuple[float, float, float],
-    rotation_z: float,
-) -> bpy.types.Object:
-    """Create a pointed gothic arch hood-molding frame on a wall face."""
-    hw = width * 0.5
-    pts = [
-        (-hw, 0.0, 0.0),
-        (-hw, 0.0, height * 0.55),
-        (-hw * 0.52, 0.0, height * 0.86),
-        (0.0, 0.0, height),
-        (hw * 0.52, 0.0, height * 0.86),
-        (hw, 0.0, height * 0.55),
-        (hw, 0.0, 0.0),
-    ]
-    return make_swept_beam(
-        name,
-        points=pts,
-        widths=[depth] * len(pts),
-        thicks=[depth * 0.85] * len(pts),
-        material=material,
-        location=location,
-        rotation=(0.0, 0.0, rotation_z),
-        bevel_width=0.0,
-        chamfer_corners=False,
-    )
-
-
-def make_gothic_bastion_base(
+def make_sandstone_turret_base(
     prefix: str,
     base_r: float,
     drum_r: float,
     height: float,
     pal: dict[str, bpy.types.Material],
-    include_turntable: bool = True,
+    turntable_mat_key: str = "steel",
+    buttress_mat_key: str = "stone",
 ) -> list[bpy.types.Object]:
-    """Build an octagonal gothic stone bastion with 8 corner pilasters, arches, and bronze collars."""
+    """Build a stepped warm sandstone octagonal bastion plinth with bronze collar and turntable."""
     objs: list[bpy.types.Object] = []
     oct_rot = (0.0, 0.0, math.radians(22.5))
 
-    # Stepped plinth
+    # Stepped warm sandstone plinth
     objs.append(
         make_cone(
             f"{prefix}_PlinthLower",
             vertices=8,
             radius1=base_r,
-            radius2=base_r * 0.94,
-            depth=0.09,
-            location=(0.0, 0.0, 0.045),
+            radius2=base_r * 0.92,
+            depth=0.08,
+            location=(0.0, 0.0, 0.04),
             material=pal["stone"],
-            bevel_width=0.012,
+            bevel_width=0.010,
             rotation=oct_rot,
         )
     )
     objs.append(
         make_cone(
-            f"{prefix}_PlinthStep",
+            f"{prefix}_PlinthMid",
             vertices=8,
-            radius1=base_r * 0.89,
-            radius2=drum_r * 1.04,
+            radius1=base_r * 0.87,
+            radius2=drum_r * 1.03,
             depth=0.07,
-            location=(0.0, 0.0, 0.12),
+            location=(0.0, 0.0, 0.11),
             material=pal["stone"],
-            bevel_width=0.01,
+            bevel_width=0.009,
             rotation=oct_rot,
         )
     )
 
-    drum_h = height - 0.18
-    drum_z = 0.15 + drum_h * 0.5
+    drum_h = max(0.14, height - 0.17)
+    drum_z = 0.14 + drum_h * 0.5
     objs.append(
         make_cyl(
-            f"{prefix}_Drum",
+            f"{prefix}_SandstoneDrum",
             vertices=8,
             radius=drum_r,
             depth=drum_h,
             location=(0.0, 0.0, drum_z),
             material=pal["stone"],
-            bevel_width=0.01,
+            bevel_width=0.009,
             rotation=oct_rot,
         )
     )
 
-    # 8 corner pilasters + bronze shoes/capitals + gothic arch moldings
-    pilaster_r = drum_r * 0.98
+    # 8 corner stone/timber buttress piers + bronze base shoes
     for i in range(8):
         ang = math.radians(22.5 + i * 45.0)
-        px = pilaster_r * math.cos(ang)
-        py = pilaster_r * math.sin(ang)
+        px = drum_r * 0.97 * math.cos(ang)
+        py = drum_r * 0.97 * math.sin(ang)
         objs.append(
             make_box(
-                f"{prefix}_Pilaster_{i}",
-                size=(0.068, 0.078, drum_h + 0.03),
+                f"{prefix}_Pier_{i}",
+                size=(0.062, 0.072, drum_h + 0.02),
                 location=(px, py, drum_z),
-                material=pal["stone"],
-                bevel_width=0.009,
+                material=pal[buttress_mat_key],
+                bevel_width=0.007,
                 rotation=(0.0, 0.0, ang),
             )
         )
         objs.append(
             make_box(
-                f"{prefix}_PilShoe_{i}",
-                size=(0.082, 0.090, 0.042),
+                f"{prefix}_PierBracket_{i}",
+                size=(0.074, 0.084, 0.036),
                 location=(px, py, 0.145),
                 material=pal["bronze"],
                 bevel_width=0.0,
                 rotation=(0.0, 0.0, ang),
             )
         )
-        objs.append(
-            make_box(
-                f"{prefix}_PilCap_{i}",
-                size=(0.082, 0.090, 0.040),
-                location=(px, py, height - 0.045),
-                material=pal["bronze"],
-                bevel_width=0.0,
-                rotation=(0.0, 0.0, ang),
-            )
-        )
 
-        # Arch trim centered on each flat octagonal wall face
-        face_ang = math.radians(i * 45.0)
-        fx = (drum_r * 0.925) * math.cos(face_ang)
-        fy = (drum_r * 0.925) * math.sin(face_ang)
-        objs.append(
-            make_gothic_arch_trim(
-                f"{prefix}_Arch_{i}",
-                width=drum_r * 0.56,
-                height=drum_h * 0.72,
-                depth=0.024,
-                material=pal["bronze"],
-                location=(fx, fy, 0.17),
-                rotation_z=face_ang + math.pi * 0.5,
-            )
-        )
-
-    # Upper bronze filigree cornice ring
+    # Upper sandstone coping ledge & hammered bronze collar ring
     objs.append(
         make_cyl(
-            f"{prefix}_CorniceStone",
+            f"{prefix}_Coping",
             vertices=8,
             radius=drum_r * 1.05,
-            depth=0.055,
-            location=(0.0, 0.0, height - 0.025),
+            depth=0.048,
+            location=(0.0, 0.0, height - 0.024),
             material=pal["stone"],
-            bevel_width=0.01,
+            bevel_width=0.008,
             rotation=oct_rot,
         )
     )
     objs.append(
         make_torus(
-            f"{prefix}_BronzeBand",
+            f"{prefix}_BronzeRing",
             major_r=drum_r * 0.98,
-            minor_r=0.018,
+            minor_r=0.017,
             major_segs=24,
             minor_segs=8,
-            location=(0.0, 0.0, height - 0.01),
+            location=(0.0, 0.0, height - 0.006),
             material=pal["bronze"],
         )
     )
 
-    if include_turntable:
-        objs.append(
-            make_gear_wheel(
-                f"{prefix}_AzimuthGear",
-                outer_r=drum_r * 0.88,
-                root_r=drum_r * 0.79,
-                hub_r=drum_r * 0.62,
-                thickness=0.036,
-                teeth=14,
-                material=pal["bronze"],
-                location=(0.0, 0.0, height + 0.02),
-            )
+    # Brass azimuth gear ring + rotating deck turntable
+    objs.append(
+        make_gear_wheel(
+            f"{prefix}_AzimuthGear",
+            outer_r=drum_r * 0.89,
+            root_r=drum_r * 0.80,
+            hub_r=drum_r * 0.62,
+            thickness=0.034,
+            teeth=16,
+            material=pal["bronze"],
+            location=(0.0, 0.0, height + 0.020),
         )
-        objs.append(
-            make_cyl(
-                f"{prefix}_Turntable",
-                vertices=24,
-                radius=drum_r * 0.76,
-                depth=0.055,
-                location=(0.0, 0.0, height + 0.062),
-                material=pal["steel"],
-                bevel_width=0.008,
-            )
+    )
+    objs.append(
+        make_cyl(
+            f"{prefix}_Turntable",
+            vertices=20,
+            radius=drum_r * 0.77,
+            depth=0.052,
+            location=(0.0, 0.0, height + 0.058),
+            material=pal[turntable_mat_key],
+            bevel_width=0.007,
         )
-        objs.extend(
-            make_rivet_ring(
-                f"{prefix}_Deck",
-                radius=drum_r * 0.71,
-                z=height + 0.088,
-                count=16,
-                rivet_r=0.013,
-                material=pal["steel"],
-            )
+    )
+    objs.extend(
+        make_rivet_ring(
+            f"{prefix}_Deck",
+            radius=drum_r * 0.71,
+            z=height + 0.084,
+            count=12,
+            rivet_r=0.012,
+            material=pal["bronze"],
         )
+    )
 
     return objs
 
 
 # ---------------------------------------------------------------------------
-# 1. turret_cannon.glb
+# 1. turret_cannon.glb — Thunder Cannon
 # ---------------------------------------------------------------------------
 def build_turret_cannon(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Octagonal gothic stone bastion with steel turntable, banded thunder barrel & 3 cyan coils."""
-    objs = make_gothic_bastion_base(
+    """Stepped sandstone octagon base, squat heavy dark-iron & copper Tesla Thunder Cannon, twin glowing cyan coil rings & lightning prongs."""
+    objs = make_sandstone_turret_base(
         "Cannon",
         base_r=0.45,
         drum_r=0.38,
-        height=0.54,
+        height=0.38,
         pal=pal,
-        include_turntable=True,
+        turntable_mat_key="steel",
     )
 
-    # Twin angled steel trunnion cheeks + bronze axle caps
+    # Heavy riveted dark-iron trunnion carriage cheeks + bronze axle caps
     for sx, tag in ((-1.0, "L"), (1.0, "R")):
         objs.append(
             make_box(
                 f"Cannon_Cheek_{tag}",
-                size=(0.065, 0.30, 0.25),
-                location=(sx * 0.165, -0.02, 0.71),
+                size=(0.072, 0.34, 0.25),
+                location=(sx * 0.195, -0.03, 0.56),
                 material=pal["steel"],
-                bevel_width=0.01,
+                bevel_width=0.009,
             )
         )
         objs.append(
             make_box(
                 f"Cannon_CheekGusset_{tag}",
-                size=(0.085, 0.14, 0.12),
-                location=(sx * 0.165, -0.08, 0.65),
+                size=(0.088, 0.18, 0.12),
+                location=(sx * 0.195, -0.09, 0.50),
                 material=pal["bronze"],
-                bevel_width=0.007,
+                bevel_width=0.006,
             )
         )
         objs.append(
             make_cyl(
                 f"Cannon_TrunnionCap_{tag}",
                 vertices=12,
-                radius=0.055,
+                radius=0.062,
                 depth=0.055,
-                location=(sx * 0.205, 0.0, 0.77),
+                location=(sx * 0.24, -0.01, 0.62),
                 material=pal["bronze"],
-                bevel_width=0.008,
+                bevel_width=0.007,
                 rotation=(0.0, math.radians(90.0), 0.0),
             )
         )
 
-    # Heavy banded Thunder Cannon barrel assembly tilted 15 deg upward (+Y forward)
-    tilt = math.radians(90.0 - 15.0)
-    pivot = Vector((0.0, 0.02, 0.78))
+    # Squat, heavy dark-iron & copper Tesla Thunder Cannon barrel tilted 18 deg up (+Y forward)
+    tilt = math.radians(90.0 - 18.0)
+    pivot = Vector((0.0, -0.02, 0.64))
     barrel_rot = (-tilt, 0.0, 0.0)
+    rot_m = Euler(barrel_rot, "XYZ").to_matrix()
 
-    # Profile from rear breech to muzzle crown along local Z (pointing along +Y when rotated -tilt around X)
-    # Wait: rotate +Z around X by -(90-15) = -75 deg -> +Z goes to +Y*sin(75) + Z*cos(75) (forward and slightly up!)
     barrel_profile = [
-        (0.085, -0.26),
-        (0.122, -0.24),
-        (0.132, -0.14),
-        (0.126, 0.00),
-        (0.112, 0.14),
-        (0.098, 0.28),
-        (0.092, 0.37),
-        (0.116, 0.41),
-        (0.122, 0.44),
-        (0.068, 0.44),
-        (0.065, 0.32),
+        (0.115, -0.22),
+        (0.158, -0.19),
+        (0.172, -0.09),
+        (0.160, 0.06),
+        (0.140, 0.21),
+        (0.130, 0.31),
+        (0.168, 0.36),
+        (0.178, 0.40),
+        (0.105, 0.40),
+        (0.098, 0.22),
     ]
     objs.append(
         make_lathe(
             "Cannon_Barrel",
             barrel_profile,
-            segments=16,
+            segments=20,
             material=pal["steel"],
             location=tuple(pivot),
             rotation=barrel_rot,
@@ -870,14 +850,12 @@ def build_turret_cannon(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Ob
         )
     )
 
-    # Ornate bronze filigree bands & muzzle crown along the barrel
+    # Flared copper/bronze muzzle crown + heavy bronze bands with rivets
     band_specs = [
-        (-0.18, 0.138, 0.022),
-        (0.02, 0.128, 0.020),
-        (0.22, 0.108, 0.018),
-        (0.415, 0.126, 0.020),
+        (-0.16, 0.168, 0.024),
+        (-0.02, 0.162, 0.022),
+        (0.365, 0.176, 0.026),
     ]
-    rot_m = Euler(barrel_rot, "XYZ").to_matrix()
     for idx, (z_off, maj_r, min_r) in enumerate(band_specs):
         bpos = pivot + rot_m @ Vector((0.0, 0.0, z_off))
         objs.append(
@@ -885,64 +863,48 @@ def build_turret_cannon(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Ob
                 f"Cannon_BarrelBand_{idx}",
                 major_r=maj_r,
                 minor_r=min_r,
-                major_segs=16,
-                minor_segs=6,
+                major_segs=20,
+                minor_segs=8,
                 location=tuple(bpos),
                 material=pal["bronze"],
                 rotation=barrel_rot,
             )
         )
-        if idx < 3:
-            objs.extend(
-                make_rivet_ring(
-                    f"Cannon_Band_{idx}",
-                    radius=maj_r + min_r * 0.65,
-                    z=z_off,
-                    count=6,
-                    rivet_r=0.011,
-                    material=pal["bronze"],
-                    axis_rot=barrel_rot,
-                    center=tuple(pivot),
-                )
-            )
-
-    # Muzzle crown battlements (8 bronze teeth around muzzle lip)
-    for i in range(8):
-        ang = math.radians(i * 45.0)
-        mpos = pivot + rot_m @ Vector((0.114 * math.cos(ang), 0.114 * math.sin(ang), 0.445))
-        objs.append(
-            make_box(
-                f"Cannon_MuzzleTooth_{i}",
-                size=(0.028, 0.026, 0.036),
-                location=tuple(mpos),
+        objs.extend(
+            make_rivet_ring(
+                f"Cannon_Band_{idx}",
+                radius=maj_r + min_r * 0.65,
+                z=z_off,
+                count=8,
+                rivet_r=0.012,
                 material=pal["bronze"],
-                bevel_width=0.0,
-                rotation=barrel_rot,
+                axis_rot=barrel_rot,
+                center=tuple(pivot),
             )
         )
 
-    # Rear breech cap & bronze locking wheel
-    breech_pos = pivot + rot_m @ Vector((0.0, 0.0, -0.295))
+    # Rear bronze breech dome & crank wheel
+    breech_pos = pivot + rot_m @ Vector((0.0, 0.0, -0.25))
     objs.append(
         make_cone(
             "Cannon_BreechCap",
-            vertices=12,
-            radius1=0.092,
-            radius2=0.048,
-            depth=0.075,
+            vertices=14,
+            radius1=0.118,
+            radius2=0.055,
+            depth=0.07,
             location=tuple(breech_pos),
             material=pal["bronze"],
             bevel_width=0.006,
             rotation=(barrel_rot[0] + math.pi, 0.0, 0.0),
         )
     )
-    wheel_pos = pivot + rot_m @ Vector((0.0, 0.0, -0.345))
+    wheel_pos = pivot + rot_m @ Vector((0.0, 0.0, -0.295))
     objs.append(
         make_torus(
             "Cannon_BreechWheel",
-            major_r=0.068,
-            minor_r=0.012,
-            major_segs=14,
+            major_r=0.072,
+            minor_r=0.013,
+            major_segs=16,
             minor_segs=6,
             location=tuple(wheel_pos),
             material=pal["bronze"],
@@ -950,242 +912,294 @@ def build_turret_cannon(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Ob
         )
     )
 
-    # 3 glowing cyan storm-capacitor coils (1 dorsal, 2 upper angled flanks)
-    # Note: barrel_rot = (-75 deg, 0, 0), so local -Y points upward (+Z/+Y).
-    coil_mounts = [
-        ("Top", Vector((0.0, -0.155, -0.04)), (0.0, 0.0, 0.0)),
-        ("Left", Vector((-0.145, -0.085, -0.06)), (0.0, math.radians(-48.0), 0.0)),
-        ("Right", Vector((0.145, -0.085, -0.06)), (0.0, math.radians(48.0), 0.0)),
-    ]
-    for tag, local_off, extra_rot in coil_mounts:
-        c_pos = pivot + rot_m @ local_off
-        c_rot = (Euler(barrel_rot, "XYZ").to_matrix() @ Euler(extra_rot, "XYZ").to_matrix()).to_euler()
-        c_mat = c_rot.to_matrix()
+    # TWIN prominent glowing electric-cyan Tesla copper coil rings encircling forward barrel
+    for idx, (z_off, coil_r) in enumerate(((0.09, 0.184), (0.23, 0.172))):
+        cpos = pivot + rot_m @ Vector((0.0, 0.0, z_off))
+        # Glowing cyan energy coil core ring
         objs.append(
-            make_crystal_prism(
-                f"Cannon_CoilCrystal_{tag}",
-                radius=0.042,
-                height=0.20,
-                sides=6,
+            make_torus(
+                f"Cannon_TeslaGlowCoil_{idx}",
+                major_r=coil_r,
+                minor_r=0.018,
+                major_segs=20,
+                minor_segs=8,
+                location=tuple(cpos),
                 material=pal["cyan"],
-                location=tuple(c_pos),
-                rotation=tuple(c_rot),
+                rotation=barrel_rot,
             )
         )
-        for j, cz in enumerate((-0.055, 0.0, 0.055)):
-            ring_pos = c_pos + c_mat @ Vector((0.0, 0.0, cz))
+        # Flanking hammered bronze insulator clamp collars
+        for side_z, s_tag in ((-0.025, "A"), (0.025, "B")):
+            rpos = pivot + rot_m @ Vector((0.0, 0.0, z_off + side_z))
             objs.append(
                 make_torus(
-                    f"Cannon_CoilRing_{tag}_{j}",
-                    major_r=0.052,
-                    minor_r=0.010,
-                    major_segs=12,
+                    f"Cannon_CopperCoilCollar_{idx}_{s_tag}",
+                    major_r=coil_r - 0.010,
+                    minor_r=0.014,
+                    major_segs=20,
                     minor_segs=6,
-                    location=tuple(ring_pos),
+                    location=tuple(rpos),
                     material=pal["bronze"],
-                    rotation=tuple(c_rot),
+                    rotation=barrel_rot,
                 )
             )
+
+    # Glowing electric-cyan core recessed inside the heavy flared muzzle bore
+    bore_pos = pivot + rot_m @ Vector((0.0, 0.0, 0.31))
+    objs.append(
+        make_crystal_orb_cut(
+            "Cannon_MuzzleCore",
+            radius=0.068,
+            material=pal["cyan"],
+            location=tuple(bore_pos),
+            subdivisions=1,
+        )
+    )
+
+    # 3 swept copper/steel Tesla lightning prongs projecting past the muzzle
+    prong_angles = (0.0, 128.0, 232.0)  # top dorsal + left/right lower flanks
+    for idx, deg in enumerate(prong_angles):
+        rad = math.radians(deg)
+        # Note: barrel_rot = (-72 deg, 0, 0), so local -Y points upward (+Z/+Y)
+        nx, ny = math.sin(rad), -math.cos(rad)
+        p_pts = [
+            tuple(pivot + rot_m @ Vector((nx * 0.165, ny * 0.165, 0.11))),
+            tuple(pivot + rot_m @ Vector((nx * 0.24, ny * 0.24, 0.25))),
+            tuple(pivot + rot_m @ Vector((nx * 0.22, ny * 0.22, 0.40))),
+            tuple(pivot + rot_m @ Vector((nx * 0.145, ny * 0.145, 0.47))),
+        ]
+        objs.append(
+            make_swept_beam(
+                f"Cannon_LightningProng_{idx}",
+                points=p_pts,
+                widths=[0.034, 0.028, 0.022, 0.014],
+                thicks=[0.034, 0.028, 0.022, 0.014],
+                material=pal["steel"],
+                bevel_width=0.0,
+            )
+        )
+        tip_pos = Vector(p_pts[-1])
+        tip_dir = (Vector(p_pts[-1]) - Vector(p_pts[-2])).normalized()
+        tip_rot = tip_dir.to_track_quat("Z", "Y").to_euler()
+        objs.append(
+            make_crystal_prism(
+                f"Cannon_ProngTip_{idx}",
+                radius=0.024,
+                height=0.082,
+                sides=5,
+                material=pal["cyan"],
+                location=tuple(tip_pos + tip_dir * 0.028),
+                rotation=tuple(tip_rot),
+            )
+        )
 
     return objs
 
 
 # ---------------------------------------------------------------------------
-# 2. turret_disc.glb
+# 2. turret_disc.glb — Sun Disc Thrower
 # ---------------------------------------------------------------------------
 def build_turret_disc(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Stepped gothic pedestal, twin curved bronze torsion arms with toothed gears, steel rail, glowing gold chakram."""
-    objs = make_gothic_bastion_base(
+    """Stepped warm sandstone plinth, twin arched brass launcher arms with gears, LARGE ~0.68m blazing-gold spoked Sun Disc."""
+    objs = make_sandstone_turret_base(
         "Disc",
-        base_r=0.44,
+        base_r=0.43,
         drum_r=0.35,
-        height=0.40,
+        height=0.28,
         pal=pal,
-        include_turntable=True,
+        turntable_mat_key="steel",
     )
 
-    # 4 heavy stepped stone corner buttresses
+    # 4 heavy stepped sandstone buttress feet
     for i in range(4):
         ang = math.radians(45.0 + i * 90.0)
+        ca, sa = math.cos(ang), math.sin(ang)
         objs.append(
             make_swept_beam(
                 f"Disc_FootButtress_{i}",
                 points=[
-                    (0.42 * math.cos(ang), 0.42 * math.sin(ang), 0.03),
-                    (0.39 * math.cos(ang), 0.39 * math.sin(ang), 0.16),
-                    (0.32 * math.cos(ang), 0.32 * math.sin(ang), 0.32),
+                    (0.42 * ca, 0.42 * sa, 0.04),
+                    (0.38 * ca, 0.38 * sa, 0.14),
+                    (0.32 * ca, 0.32 * sa, 0.24),
                 ],
-                widths=[0.11, 0.09, 0.075],
-                thicks=[0.09, 0.075, 0.06],
+                widths=[0.10, 0.085, 0.070],
+                thicks=[0.09, 0.075, 0.060],
                 material=pal["stone"],
-                bevel_width=0.007,
+                bevel_width=0.005,
             )
         )
 
-    # Twin curved hammered-bronze torsion launcher arms & toothed brass gear wheels
+    # Twin arched brass launcher arms + large toothed brass gear wheels
     for sx, tag in ((-1.0, "L"), (1.0, "R")):
-        # Torsion drum housing
         objs.append(
             make_cyl(
                 f"Disc_TorsionDrum_{tag}",
                 vertices=16,
-                radius=0.105,
-                depth=0.10,
-                location=(sx * 0.27, -0.02, 0.59),
+                radius=0.10,
+                depth=0.095,
+                location=(sx * 0.29, -0.02, 0.47),
                 material=pal["bronze"],
-                bevel_width=0.01,
+                bevel_width=0.008,
                 rotation=(0.0, math.radians(90.0), 0.0),
             )
         )
-        # Toothed brass gear wheel on outer side
         objs.append(
             make_gear_wheel(
                 f"Disc_GearWheel_{tag}",
-                outer_r=0.145,
-                root_r=0.118,
-                hub_r=0.048,
+                outer_r=0.148,
+                root_r=0.120,
+                hub_r=0.046,
                 thickness=0.032,
                 teeth=14,
                 material=pal["bronze"],
-                location=(sx * 0.345, -0.02, 0.59),
+                location=(sx * 0.365, -0.02, 0.47),
                 rotation=(0.0, math.radians(90.0), 0.0),
             )
         )
-        # Steel axle cap & ratchet pawl
         objs.append(
             make_cyl(
                 f"Disc_GearAxle_{tag}",
                 vertices=10,
                 radius=0.032,
                 depth=0.055,
-                location=(sx * 0.365, -0.02, 0.59),
+                location=(sx * 0.385, -0.02, 0.47),
                 material=pal["steel"],
-                bevel_width=0.005,
+                bevel_width=0.004,
                 rotation=(0.0, math.radians(90.0), 0.0),
             )
         )
-        # Swept S-curved bronze launcher arm
-        arm_pts = [
-            (sx * 0.23, -0.02, 0.48),
-            (sx * 0.30, -0.06, 0.63),
-            (sx * 0.32, 0.04, 0.80),
-            (sx * 0.27, 0.17, 0.94),
-            (sx * 0.20, 0.25, 1.01),
-        ]
+        # Bold arched brass launcher arm cradling the large Sun Disc
         objs.append(
             make_swept_beam(
-                f"Disc_Arm_{tag}",
-                points=arm_pts,
-                widths=[0.075, 0.082, 0.072, 0.058, 0.042],
-                thicks=[0.065, 0.072, 0.062, 0.048, 0.034],
-                material=pal["bronze"],
-                bevel_width=0.006,
-            )
-        )
-        # Bronze filigree cheek arch linking torsion drum to rail
-        objs.append(
-            make_swept_beam(
-                f"Disc_ArmBrace_{tag}",
+                f"Disc_ArchArm_{tag}",
                 points=[
-                    (sx * 0.16, -0.18, 0.50),
-                    (sx * 0.22, -0.10, 0.64),
-                    (sx * 0.16, 0.04, 0.72),
+                    (sx * 0.24, -0.04, 0.37),
+                    (sx * 0.34, -0.08, 0.52),
+                    (sx * 0.38, 0.04, 0.72),
+                    (sx * 0.34, 0.18, 0.88),
+                    (sx * 0.25, 0.26, 0.96),
                 ],
-                widths=[0.045, 0.042, 0.038],
-                thicks=[0.04, 0.036, 0.032],
-                material=pal["steel"],
+                widths=[0.072, 0.080, 0.070, 0.056, 0.040],
+                thicks=[0.062, 0.070, 0.060, 0.046, 0.032],
+                material=pal["bronze"],
                 bevel_width=0.004,
             )
         )
+        # Steel diagonal brace strut
+        objs.append(
+            make_strut(
+                f"Disc_Brace_{tag}",
+                (sx * 0.17, -0.18, 0.38),
+                (sx * 0.31, -0.05, 0.62),
+                radius=0.024,
+                vertices=8,
+                material=pal["steel"],
+                bevel_width=0.0,
+            )
+        )
 
-    # Inclined steel rail carriage (tilted 16 deg upward toward +Y)
-    rail_tilt = math.radians(16.0)
+    # Inclined steel launch rail carriage tilted 26 deg upward (+Y forward)
+    rail_tilt = math.radians(26.0)
     rail_rot = (rail_tilt, 0.0, 0.0)
-    rail_pivot = Vector((0.0, 0.02, 0.68))
+    rail_pivot = Vector((0.0, 0.01, 0.61))
     rail_m = Euler(rail_rot, "XYZ").to_matrix()
 
     for sx, tag in ((-1.0, "L"), (1.0, "R")):
-        r_pos = rail_pivot + rail_m @ Vector((sx * 0.125, 0.02, 0.0))
+        r_pos = rail_pivot + rail_m @ Vector((sx * 0.14, 0.02, 0.0))
         objs.append(
             make_box(
                 f"Disc_Rail_{tag}",
-                size=(0.036, 0.56, 0.048),
+                size=(0.038, 0.60, 0.046),
                 location=tuple(r_pos),
                 material=pal["steel"],
-                bevel_width=0.005,
-                rotation=rail_rot,
-            )
-        )
-    for idx, ry in enumerate((-0.18, -0.04, 0.10, 0.24)):
-        tie_pos = rail_pivot + rail_m @ Vector((0.0, ry, -0.015))
-        objs.append(
-            make_box(
-                f"Disc_RailTie_{idx}",
-                size=(0.28, 0.042, 0.032),
-                location=tuple(tie_pos),
-                material=pal["bronze"],
                 bevel_width=0.004,
                 rotation=rail_rot,
             )
         )
-    # Rear striker piston block
-    piston_pos = rail_pivot + rail_m @ Vector((0.0, -0.22, 0.04))
+    for idx, ry in enumerate((-0.20, -0.04, 0.12, 0.26)):
+        tie_pos = rail_pivot + rail_m @ Vector((0.0, ry, -0.018))
+        objs.append(
+            make_box(
+                f"Disc_RailTie_{idx}",
+                size=(0.31, 0.042, 0.030),
+                location=tuple(tie_pos),
+                material=pal["bronze"],
+                bevel_width=0.003,
+                rotation=rail_rot,
+            )
+        )
+    piston_pos = rail_pivot + rail_m @ Vector((0.0, -0.24, 0.045))
     objs.append(
         make_box(
             "Disc_StrikerBlock",
-            size=(0.18, 0.11, 0.09),
+            size=(0.19, 0.11, 0.09),
             location=tuple(piston_pos),
             material=pal["steel"],
-            bevel_width=0.008,
+            bevel_width=0.006,
             rotation=rail_rot,
         )
     )
 
-    # Glowing beveled golden solar chakram disc poised in the cradle
-    disc_pos = rail_pivot + rail_m @ Vector((0.0, 0.05, 0.09))
-    # Build custom faceted toothed chakram blade
+    # LARGE tilted blazing-gold spoked Sun Disc chakram (diameter ~0.68m -> outer_r = 0.34m!)
+    disc_pos = rail_pivot + rail_m @ Vector((0.0, 0.04, 0.132))
     bm = bmesh.new()
-    teeth = 12
+    teeth = 16
     steps = teeth * 2
-    outer_r = 0.235
-    inner_r = 0.115
-    hz = 0.018
-    mid_ring_out: list[bmesh.types.BMVert] = []
-    top_ring_out: list[bmesh.types.BMVert] = []
-    bot_ring_out: list[bmesh.types.BMVert] = []
-    top_ring_in: list[bmesh.types.BMVert] = []
-    bot_ring_in: list[bmesh.types.BMVert] = []
+    outer_r = 0.342  # 0.684m diameter!
+    inner_r = 0.232
+    hz = 0.021
+    mid_out: list[bmesh.types.BMVert] = []
+    top_out: list[bmesh.types.BMVert] = []
+    bot_out: list[bmesh.types.BMVert] = []
+    top_in: list[bmesh.types.BMVert] = []
+    bot_in: list[bmesh.types.BMVert] = []
     for i in range(steps):
         ang = (2.0 * math.pi * i) / steps
-        ro = outer_r if i % 2 == 0 else outer_r * 0.84
-        rb = ro * 0.82
+        ro = outer_r if i % 2 == 0 else outer_r * 0.81
+        rb = ro * 0.88
         cx, cy = math.cos(ang), math.sin(ang)
-        mid_ring_out.append(bm.verts.new((ro * cx, ro * cy, 0.0)))
-        top_ring_out.append(bm.verts.new((rb * cx, rb * cy, hz)))
-        bot_ring_out.append(bm.verts.new((rb * cx, rb * cy, -hz)))
-        top_ring_in.append(bm.verts.new((inner_r * cx, inner_r * cy, hz * 0.85)))
-        bot_ring_in.append(bm.verts.new((inner_r * cx, inner_r * cy, -hz * 0.85)))
+        mid_out.append(bm.verts.new((ro * cx, ro * cy, 0.0)))
+        top_out.append(bm.verts.new((rb * cx, rb * cy, hz)))
+        bot_out.append(bm.verts.new((rb * cx, rb * cy, -hz)))
+        top_in.append(bm.verts.new((inner_r * cx, inner_r * cy, hz * 0.90)))
+        bot_in.append(bm.verts.new((inner_r * cx, inner_r * cy, -hz * 0.90)))
+
     for i in range(steps):
         ni = (i + 1) % steps
-        bm.faces.new((mid_ring_out[i], mid_ring_out[ni], top_ring_out[ni], top_ring_out[i]))
-        bm.faces.new((bot_ring_out[i], bot_ring_out[ni], mid_ring_out[ni], mid_ring_out[i]))
-        bm.faces.new((top_ring_out[i], top_ring_out[ni], top_ring_in[ni], top_ring_in[i]))
-        bm.faces.new((bot_ring_in[i], bot_ring_in[ni], bot_ring_out[ni], bot_ring_out[i]))
-        bm.faces.new((bot_ring_in[i], top_ring_in[i], top_ring_in[ni], bot_ring_in[ni]))
+        bm.faces.new((mid_out[i], mid_out[ni], top_out[ni], top_out[i]))
+        bm.faces.new((bot_out[i], bot_out[ni], mid_out[ni], mid_out[i]))
+        bm.faces.new((top_out[i], top_out[ni], top_in[ni], top_in[i]))
+        bm.faces.new((bot_in[i], bot_in[ni], bot_out[ni], bot_out[i]))
+        bm.faces.new((bot_in[i], top_in[i], top_in[ni], bot_in[ni]))
+
     objs.append(
         make_bmesh_part(
-            "Disc_ChakramGold",
+            "Disc_ChakramGoldRim",
             bm,
             pal["gold"],
             location=tuple(disc_pos),
             rotation=rail_rot,
         )
     )
+
+    # Bronze inner collar ring + 8 bronze spokes + central blazing sun boss
     objs.append(
         make_torus(
-            "Disc_ChakramHub",
-            major_r=0.095,
+            "Disc_BronzeInnerRing",
+            major_r=0.226,
             minor_r=0.022,
+            major_segs=24,
+            minor_segs=8,
+            location=tuple(disc_pos),
+            material=pal["bronze"],
+            rotation=rail_rot,
+        )
+    )
+    objs.append(
+        make_torus(
+            "Disc_BronzeHubRing",
+            major_r=0.076,
+            minor_r=0.025,
             major_segs=18,
             minor_segs=8,
             location=tuple(disc_pos),
@@ -1193,234 +1207,31 @@ def build_turret_disc(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Obje
             rotation=rail_rot,
         )
     )
-
-    return objs
-
-
-# ---------------------------------------------------------------------------
-# 3. turret_sun.glb
-# ---------------------------------------------------------------------------
-def build_turret_sun(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Tall tapered gothic stone obelisk spire, 4 flying buttresses, bronze filigree crown & golden lens."""
-    objs: list[bpy.types.Object] = []
-    oct_rot = (0.0, 0.0, math.radians(22.5))
-
-    # Stepped gothic sanctuary base
-    objs.append(
-        make_cone(
-            "Sun_Plinth",
-            vertices=8,
-            radius1=0.42,
-            radius2=0.36,
-            depth=0.14,
-            location=(0.0, 0.0, 0.07),
-            material=pal["stone"],
-            bevel_width=0.012,
-            rotation=oct_rot,
-        )
-    )
-    objs.append(
-        make_cone(
-            "Sun_Pedestal",
-            vertices=8,
-            radius1=0.33,
-            radius2=0.25,
-            depth=0.16,
-            location=(0.0, 0.0, 0.21),
-            material=pal["stone"],
-            bevel_width=0.01,
-            rotation=oct_rot,
-        )
-    )
-
-    # Tall tapered gothic obelisk spire
-    objs.append(
-        make_cone(
-            "Sun_ObeliskSpire",
-            vertices=8,
-            radius1=0.23,
-            radius2=0.115,
-            depth=0.80,
-            location=(0.0, 0.0, 0.67),
-            material=pal["stone"],
-            bevel_width=0.01,
-            rotation=oct_rot,
-        )
-    )
-
-    # Bronze girdle bands + gothic arch trims on lower obelisk
-    for idx, (bz, br) in enumerate(((0.29, 0.245), (0.64, 0.19), (0.98, 0.14))):
-        objs.append(
-            make_torus(
-                f"Sun_BronzeCollar_{idx}",
-                major_r=br,
-                minor_r=0.016,
-                major_segs=24,
-                minor_segs=8,
-                location=(0.0, 0.0, bz),
-                material=pal["bronze"],
-            )
-        )
-
-    for i in range(4):
-        ang = math.radians(i * 90.0)
-        objs.append(
-            make_gothic_arch_trim(
-                f"Sun_BaseArch_{i}",
-                width=0.17,
-                height=0.28,
-                depth=0.024,
-                material=pal["bronze"],
-                location=(0.205 * math.cos(ang), 0.205 * math.sin(ang), 0.28),
-                rotation_z=ang + math.pi * 0.5,
-            )
-        )
-
-    # 4 sculpted flying buttress fins sweeping from base corners to upper obelisk
-    for i in range(4):
-        ang = math.radians(45.0 + i * 90.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-        pts = [
-            (0.39 * ca, 0.39 * sa, 0.08),
-            (0.37 * ca, 0.37 * sa, 0.30),
-            (0.31 * ca, 0.31 * sa, 0.54),
-            (0.22 * ca, 0.22 * sa, 0.76),
-            (0.145 * ca, 0.145 * sa, 0.94),
-        ]
-        objs.append(
-            make_swept_beam(
-                f"Sun_Buttress_{i}",
-                points=pts,
-                widths=[0.085, 0.075, 0.065, 0.055, 0.045],
-                thicks=[0.11, 0.095, 0.08, 0.065, 0.05],
-                material=pal["stone"],
-                bevel_width=0.008,
-            )
-        )
-        # Bronze flying-arch rib underneath buttress + pinnacle finial
-        sub_pts = [
-            (0.33 * ca, 0.33 * sa, 0.26),
-            (0.27 * ca, 0.27 * sa, 0.48),
-            (0.18 * ca, 0.18 * sa, 0.70),
-        ]
-        objs.append(
-            make_swept_beam(
-                f"Sun_ButtressRib_{i}",
-                points=sub_pts,
-                widths=[0.032, 0.030, 0.026],
-                thicks=[0.034, 0.030, 0.026],
-                material=pal["bronze"],
-                bevel_width=0.003,
-            )
-        )
-        objs.append(
-            make_cone(
-                f"Sun_ButtressPinnacle_{i}",
-                vertices=4,
-                radius1=0.045,
-                radius2=0.006,
-                depth=0.14,
-                location=(0.36 * ca, 0.36 * sa, 0.42),
-                material=pal["bronze"],
-                bevel_width=0.004,
-                rotation=(0.0, 0.0, ang),
-            )
-        )
-
-    # Flared stone-and-bronze capital at z=1.06
-    objs.append(
-        make_cone(
-            "Sun_Capital",
-            vertices=8,
-            radius1=0.125,
-            radius2=0.195,
-            depth=0.10,
-            location=(0.0, 0.0, 1.09),
-            material=pal["bronze"],
-            bevel_width=0.008,
-            rotation=oct_rot,
-        )
-    )
-
-    # Ornate gilded bronze filigree crown cage (8 curved ribs + rings + apex finial)
     for i in range(8):
         ang = math.radians(i * 45.0)
         ca, sa = math.cos(ang), math.sin(ang)
-        rib_pts = [
-            (0.165 * ca, 0.165 * sa, 1.13),
-            (0.258 * ca, 0.258 * sa, 1.24),
-            (0.248 * ca, 0.248 * sa, 1.37),
-            (0.140 * ca, 0.140 * sa, 1.48),
-            (0.038 * ca, 0.038 * sa, 1.54),
-        ]
+        p0 = disc_pos + rail_m @ Vector((0.068 * ca, 0.068 * sa, 0.0))
+        p1 = disc_pos + rail_m @ Vector((0.230 * ca, 0.230 * sa, 0.0))
         objs.append(
-            make_swept_beam(
-                f"Sun_CrownRib_{i}",
-                points=rib_pts,
-                widths=[0.026, 0.024, 0.020, 0.016, 0.013],
-                thicks=[0.026, 0.024, 0.020, 0.016, 0.013],
+            make_strut(
+                f"Disc_Spoke_{i}",
+                tuple(p0),
+                tuple(p1),
+                radius=0.021,
+                vertices=8,
                 material=pal["bronze"],
-                bevel_width=0.0,
             )
         )
-
-    objs.append(
-        make_torus(
-            "Sun_CrownMidRing",
-            major_r=0.252,
-            minor_r=0.015,
-            major_segs=24,
-            minor_segs=6,
-            location=(0.0, 0.0, 1.31),
-            material=pal["bronze"],
-        )
-    )
-    objs.append(
-        make_torus(
-            "Sun_CrownTopRing",
-            major_r=0.118,
-            minor_r=0.013,
-            major_segs=20,
-            minor_segs=6,
-            location=(0.0, 0.0, 1.49),
-            material=pal["bronze"],
-        )
-    )
-    objs.append(
-        make_cone(
-            "Sun_ApexFinial",
-            vertices=8,
-            radius1=0.048,
-            radius2=0.005,
-            depth=0.10,
-            location=(0.0, 0.0, 1.53),
-            material=pal["bronze"],
-            bevel_width=0.003,
-        )
-    )
-
-    # Multi-faceted blazing golden-amber solar focus crystal lens cradled at apex
     objs.append(
         make_crystal_prism(
-            "Sun_SolarCore",
-            radius=0.098,
-            height=0.23,
+            "Disc_SunCoreBoss",
+            radius=0.062,
+            height=0.075,
             sides=8,
             material=pal["gold"],
-            location=(0.0, 0.0, 1.31),
-            body_ratio=0.38,
-        )
-    )
-    objs.append(
-        make_crystal_prism(
-            "Sun_SolarLensRing",
-            radius=0.152,
-            height=0.045,
-            sides=10,
-            material=pal["gold"],
-            location=(0.0, 0.0, 1.31),
-            rotation=(math.radians(22.0), math.radians(-18.0), 0.0),
-            body_ratio=0.30,
+            location=tuple(disc_pos),
+            rotation=rail_rot,
+            body_ratio=0.40,
         )
     )
 
@@ -1428,498 +1239,38 @@ def build_turret_sun(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Objec
 
 
 # ---------------------------------------------------------------------------
-# 4. turret_rain.glb
-# ---------------------------------------------------------------------------
-def build_turret_rain(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Moss-accented gothic stone spire, 3 stacked bronze chalice rain basins, emerald rain orb."""
-    objs: list[bpy.types.Object] = []
-    oct_rot = (0.0, 0.0, math.radians(22.5))
-
-    # Stepped gothic stone sanctuary base
-    objs.append(
-        make_cone(
-            "Rain_Plinth",
-            vertices=8,
-            radius1=0.42,
-            radius2=0.36,
-            depth=0.13,
-            location=(0.0, 0.0, 0.065),
-            material=pal["stone"],
-            bevel_width=0.012,
-            rotation=oct_rot,
-        )
-    )
-    # Mossy weathered stone stepped skirt blocks around plinth
-    for i in range(8):
-        ang = math.radians(i * 45.0)
-        mr = 0.35 if i % 2 == 0 else 0.32
-        mz = 0.145 if i % 2 == 0 else 0.195
-        objs.append(
-            make_box(
-                f"Rain_MossSkirt_{i}",
-                size=(0.14, 0.11, 0.065),
-                location=(mr * math.cos(ang), mr * math.sin(ang), mz),
-                material=pal["moss"],
-                bevel_width=0.012,
-                rotation=(0.0, 0.0, ang),
-            )
-        )
-
-    # Fluted gothic sanctuary column & 4 buttress piers
-    objs.append(
-        make_cone(
-            "Rain_SanctuaryColumn",
-            vertices=8,
-            radius1=0.23,
-            radius2=0.16,
-            depth=0.58,
-            location=(0.0, 0.0, 0.41),
-            material=pal["stone"],
-            bevel_width=0.01,
-            rotation=oct_rot,
-        )
-    )
-    for i in range(4):
-        ang = math.radians(45.0 + i * 90.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-        objs.append(
-            make_swept_beam(
-                f"Rain_ButtressPier_{i}",
-                points=[
-                    (0.37 * ca, 0.37 * sa, 0.12),
-                    (0.31 * ca, 0.31 * sa, 0.34),
-                    (0.21 * ca, 0.21 * sa, 0.58),
-                ],
-                widths=[0.095, 0.08, 0.065],
-                thicks=[0.11, 0.085, 0.065],
-                material=pal["stone"],
-                bevel_width=0.008,
-            )
-        )
-        objs.append(
-            make_box(
-                f"Rain_MossCap_{i}",
-                size=(0.09, 0.10, 0.045),
-                location=(0.31 * ca, 0.31 * sa, 0.38),
-                material=pal["moss"],
-                bevel_width=0.009,
-                rotation=(0.0, 0.0, ang),
-            )
-        )
-
-    # 3 stacked curved bronze chalice rain-catch basins with filigree drainage ribs
-    chalice_specs = [
-        # (base_z, stem_r, bowl_r, bowl_h)
-        (0.60, 0.11, 0.35, 0.20),
-        (0.84, 0.085, 0.28, 0.18),
-        (1.06, 0.068, 0.21, 0.16),
-    ]
-    for idx, (bz, sr, br, bh) in enumerate(chalice_specs):
-        profile = [
-            (sr * 1.15, 0.0),
-            (sr * 0.72, bh * 0.28),
-            (br * 0.58, bh * 0.45),
-            (br * 0.90, bh * 0.72),
-            (br, bh * 0.92),
-            (br * 1.04, bh),
-            (br * 0.93, bh),
-            (br * 0.80, bh * 0.72),
-            (sr * 0.90, bh * 0.44),
-        ]
-        objs.append(
-            make_lathe(
-                f"Rain_Chalice_{idx}",
-                profile,
-                segments=16,
-                material=pal["bronze"],
-                location=(0.0, 0.0, bz),
-            )
-        )
-        # Rolled rim ring
-        objs.append(
-            make_torus(
-                f"Rain_ChaliceRim_{idx}",
-                major_r=br * 1.0,
-                minor_r=0.015,
-                major_segs=16,
-                minor_segs=6,
-                location=(0.0, 0.0, bz + bh * 0.96),
-                material=pal["bronze"],
-            )
-        )
-        # 6 filigree drainage ribs & spouts around each basin
-        for j in range(6):
-            ang = math.radians(j * 60.0 + idx * 30.0)
-            ca, sa = math.cos(ang), math.sin(ang)
-            objs.append(
-                make_swept_beam(
-                    f"Rain_DrainRib_{idx}_{j}",
-                    points=[
-                        (sr * 0.95 * ca, sr * 0.95 * sa, bz + bh * 0.18),
-                        (br * 0.78 * ca, br * 0.78 * sa, bz + bh * 0.56),
-                        (br * 1.07 * ca, br * 1.07 * sa, bz + bh * 0.94),
-                    ],
-                    widths=[0.024, 0.022, 0.028],
-                    thicks=[0.024, 0.022, 0.020],
-                    material=pal["bronze"],
-                    bevel_width=0.0,
-                )
-            )
-
-    # 6 upper bronze collector prongs rising around the rain orb
-    for i in range(6):
-        ang = math.radians(i * 60.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-        objs.append(
-            make_swept_beam(
-                f"Rain_OrbProng_{i}",
-                points=[
-                    (0.16 * ca, 0.16 * sa, 1.21),
-                    (0.21 * ca, 0.21 * sa, 1.33),
-                    (0.17 * ca, 0.17 * sa, 1.47),
-                    (0.10 * ca, 0.10 * sa, 1.54),
-                ],
-                widths=[0.026, 0.022, 0.018, 0.012],
-                thicks=[0.026, 0.022, 0.018, 0.012],
-                material=pal["bronze"],
-                bevel_width=0.0,
-            )
-        )
-
-    # Hovering luminous emerald-teal rain orb + orbiting droplet shards
-    objs.append(
-        make_crystal_orb_cut(
-            "Rain_EmeraldOrb",
-            radius=0.104,
-            material=pal["emerald"],
-            location=(0.0, 0.0, 1.39),
-        )
-    )
-    for i in range(4):
-        ang = math.radians(45.0 + i * 90.0)
-        objs.append(
-            make_crystal_prism(
-                f"Rain_OrbDroplet_{i}",
-                radius=0.024,
-                height=0.080,
-                sides=5,
-                material=pal["emerald"],
-                location=(0.148 * math.cos(ang), 0.148 * math.sin(ang), 1.39 + (0.03 if i % 2 else -0.03)),
-                rotation=(math.radians(15.0), 0.0, ang),
-            )
-        )
-
-    return objs
-
-
-# ---------------------------------------------------------------------------
-# 5. turret_wind.glb
-# ---------------------------------------------------------------------------
-def build_turret_wind(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Slender gothic stone-and-bronze watchtower, geared brass mast, steel hub, 4 wind-catcher sails, azure core."""
-    objs: list[bpy.types.Object] = []
-    oct_rot = (0.0, 0.0, math.radians(22.5))
-
-    # Stepped octagonal tower base
-    objs.append(
-        make_cone(
-            "Wind_Plinth",
-            vertices=8,
-            radius1=0.41,
-            radius2=0.34,
-            depth=0.12,
-            location=(0.0, 0.0, 0.06),
-            material=pal["stone"],
-            bevel_width=0.012,
-            rotation=oct_rot,
-        )
-    )
-    objs.append(
-        make_cone(
-            "Wind_TowerShaft",
-            vertices=8,
-            radius1=0.27,
-            radius2=0.175,
-            depth=0.68,
-            location=(0.0, 0.0, 0.45),
-            material=pal["stone"],
-            bevel_width=0.01,
-            rotation=oct_rot,
-        )
-    )
-
-    # 4 corner stone buttress fins & lancet arches
-    for i in range(4):
-        ang = math.radians(45.0 + i * 90.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-        objs.append(
-            make_swept_beam(
-                f"Wind_Buttress_{i}",
-                points=[
-                    (0.38 * ca, 0.38 * sa, 0.08),
-                    (0.32 * ca, 0.32 * sa, 0.32),
-                    (0.22 * ca, 0.22 * sa, 0.56),
-                ],
-                widths=[0.08, 0.068, 0.055],
-                thicks=[0.09, 0.075, 0.06],
-                material=pal["stone"],
-                bevel_width=0.007,
-            )
-        )
-        face_ang = math.radians(i * 90.0)
-        objs.append(
-            make_gothic_arch_trim(
-                f"Wind_LancetArch_{i}",
-                width=0.13,
-                height=0.34,
-                depth=0.022,
-                material=pal["bronze"],
-                location=(0.215 * math.cos(face_ang), 0.215 * math.sin(face_ang), 0.24),
-                rotation_z=face_ang + math.pi * 0.5,
-            )
-        )
-
-    # Stone cornice + open bronze lantern gallery housing the azure wind crystal core
-    objs.append(
-        make_cyl(
-            "Wind_GalleryDeck",
-            vertices=8,
-            radius=0.23,
-            depth=0.06,
-            location=(0.0, 0.0, 0.80),
-            material=pal["stone"],
-            bevel_width=0.008,
-            rotation=oct_rot,
-        )
-    )
-    objs.append(
-        make_torus(
-            "Wind_GalleryRing",
-            major_r=0.22,
-            minor_r=0.015,
-            major_segs=20,
-            minor_segs=8,
-            location=(0.0, 0.0, 0.83),
-            material=pal["bronze"],
-        )
-    )
-
-    for i in range(4):
-        ang = math.radians(45.0 + i * 90.0)
-        objs.append(
-            make_cyl(
-                f"Wind_LanternPillar_{i}",
-                vertices=8,
-                radius=0.024,
-                depth=0.25,
-                location=(0.175 * math.cos(ang), 0.175 * math.sin(ang), 0.94),
-                material=pal["bronze"],
-                bevel_width=0.004,
-            )
-        )
-
-    # Glowing azure wind crystal core inside lantern gallery
-    objs.append(
-        make_crystal_prism(
-            "Wind_AzureCore",
-            radius=0.085,
-            height=0.23,
-            sides=6,
-            material=pal["azure"],
-            location=(0.0, 0.0, 0.94),
-            body_ratio=0.55,
-        )
-    )
-
-    # Upper bronze turret cap & geared brass mast
-    objs.append(
-        make_cone(
-            "Wind_LanternCap",
-            vertices=8,
-            radius1=0.21,
-            radius2=0.095,
-            depth=0.10,
-            location=(0.0, 0.0, 1.10),
-            material=pal["bronze"],
-            bevel_width=0.007,
-            rotation=oct_rot,
-        )
-    )
-    objs.append(
-        make_cyl(
-            "Wind_BrassMast",
-            vertices=14,
-            radius=0.042,
-            depth=0.38,
-            location=(0.0, 0.0, 1.31),
-            material=pal["bronze"],
-            bevel_width=0.005,
-        )
-    )
-    objs.append(
-        make_gear_wheel(
-            "Wind_MastGearLower",
-            outer_r=0.125,
-            root_r=0.098,
-            hub_r=0.048,
-            thickness=0.030,
-            teeth=14,
-            material=pal["bronze"],
-            location=(0.0, 0.0, 1.17),
-        )
-    )
-    objs.append(
-        make_gear_wheel(
-            "Wind_MastGearUpper",
-            outer_r=0.095,
-            root_r=0.075,
-            hub_r=0.042,
-            thickness=0.025,
-            teeth=12,
-            material=pal["bronze"],
-            location=(0.0, 0.0, 1.38),
-        )
-    )
-
-    # Heavy riveted steel rotor hub
-    objs.append(
-        make_cyl(
-            "Wind_SteelHub",
-            vertices=16,
-            radius=0.095,
-            depth=0.11,
-            location=(0.0, 0.0, 1.27),
-            material=pal["steel"],
-            bevel_width=0.01,
-        )
-    )
-    objs.extend(
-        make_rivet_ring(
-            "Wind_Hub",
-            radius=0.096,
-            z=1.27,
-            count=8,
-            rivet_r=0.010,
-            material=pal["bronze"],
-        )
-    )
-
-    # 4 curved riveted wind-catcher anemometer vanes / sails
-    for i in range(4):
-        ang = math.radians(i * 90.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-        tx, ty = -sa, ca  # tangential direction
-
-        # Steel radial spar arm
-        objs.append(
-            make_swept_beam(
-                f"Wind_Spar_{i}",
-                points=[
-                    (0.08 * ca, 0.08 * sa, 1.27),
-                    (0.24 * ca, 0.24 * sa, 1.29),
-                    (0.37 * ca, 0.37 * sa, 1.28),
-                ],
-                widths=[0.026, 0.022, 0.018],
-                thicks=[0.028, 0.024, 0.018],
-                material=pal["steel"],
-                bevel_width=0.003,
-            )
-        )
-
-        # Curved vertical anemometer sail cup (bronze sail + riveted steel frame rib)
-        bm_sail = bmesh.new()
-        u_steps = 5
-        v_steps = 4
-        grid: list[list[bmesh.types.BMVert]] = []
-        grid_back: list[list[bmesh.types.BMVert]] = []
-        sail_thick = 0.014
-        for iu in range(u_steps):
-            u = iu / (u_steps - 1)  # radial 0..1
-            rad = 0.16 + u * 0.24
-            curve_t = math.sin(u * math.pi) * 0.075
-            row_f: list[bmesh.types.BMVert] = []
-            row_b: list[bmesh.types.BMVert] = []
-            for iv in range(v_steps):
-                v = iv / (v_steps - 1)  # vertical -1..+1
-                zv = 1.28 + (v - 0.5) * 0.24 * (0.75 + 0.25 * math.sin(u * math.pi))
-                bow = math.sin(v * math.pi) * 0.032
-                pos = Vector((
-                    rad * ca + (curve_t + bow) * tx,
-                    rad * sa + (curve_t + bow) * ty,
-                    zv,
-                ))
-                norm = Vector((tx, ty, 0.0))
-                row_f.append(bm_sail.verts.new(pos + norm * (sail_thick * 0.5)))
-                row_b.append(bm_sail.verts.new(pos - norm * (sail_thick * 0.5)))
-            grid.append(row_f)
-            grid_back.append(row_b)
-
-        for iu in range(u_steps - 1):
-            for iv in range(v_steps - 1):
-                bm_sail.faces.new((grid[iu][iv], grid[iu + 1][iv], grid[iu + 1][iv + 1], grid[iu][iv + 1]))
-                bm_sail.faces.new((grid_back[iu][iv], grid_back[iu][iv + 1], grid_back[iu + 1][iv + 1], grid_back[iu + 1][iv]))
-        for iu in range(u_steps - 1):
-            bm_sail.faces.new((grid[iu][0], grid_back[iu][0], grid_back[iu + 1][0], grid[iu + 1][0]))
-            bm_sail.faces.new((grid[iu][-1], grid[iu + 1][-1], grid_back[iu + 1][-1], grid_back[iu][-1]))
-        for iv in range(v_steps - 1):
-            bm_sail.faces.new((grid[0][iv], grid[0][iv + 1], grid_back[0][iv + 1], grid_back[0][iv]))
-            bm_sail.faces.new((grid[-1][iv], grid_back[-1][iv], grid_back[-1][iv + 1], grid[-1][iv + 1]))
-
-        objs.append(make_bmesh_part(f"Wind_Sail_{i}", bm_sail, pal["bronze"], bevel_width=0.002))
-
-        # Rivet studs along sail spine
-        for r_u in (0.20, 0.28, 0.36):
-            objs.append(
-                make_cyl(
-                    f"Wind_SailRivet_{i}_{r_u:.2f}",
-                    vertices=6,
-                    radius=0.011,
-                    depth=0.032,
-                    location=(r_u * ca + 0.055 * tx, r_u * sa + 0.055 * ty, 1.28),
-                    material=pal["steel"],
-                    bevel_width=0.002,
-                    rotation=(math.radians(90.0), 0.0, ang),
-                )
-            )
-
-    # Mast apex finial + azure wind beacon tip
-    objs.append(
-        make_crystal_prism(
-            "Wind_ApexCrystal",
-            radius=0.048,
-            height=0.14,
-            sides=6,
-            material=pal["azure"],
-            location=(0.0, 0.0, 1.49),
-        )
-    )
-
-    return objs
-
-
-# ---------------------------------------------------------------------------
-# 6. crossbow.glb
+# 3. crossbow.glb — Wind Crossbow
 # ---------------------------------------------------------------------------
 def build_crossbow(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Octagonal stone turntable, repeating gothic steel & bronze ballista crossbow with dual torsion drums & azure bolt."""
-    objs = make_gothic_bastion_base(
+    """Sandstone-and-timber turntable, oversized oak-timber & brass repeating siege crossbow, dual brass torsion drums, cyan bowstring & glowing azure fletched bolt."""
+    objs = make_sandstone_turret_base(
         "Crossbow",
         base_r=0.44,
         drum_r=0.35,
-        height=0.42,
+        height=0.30,
         pal=pal,
-        include_turntable=True,
+        turntable_mat_key="timber",
+        buttress_mat_key="timber",
     )
 
-    # Rotating steel saddle yoke
+    # Heavy oak-timber saddle yoke + brass elevation axle
     for sx, tag in ((-1.0, "L"), (1.0, "R")):
         objs.append(
             make_box(
-                f"Crossbow_Yoke_{tag}",
-                size=(0.055, 0.22, 0.24),
-                location=(sx * 0.11, -0.04, 0.62),
-                material=pal["steel"],
+                f"Crossbow_TimberYoke_{tag}",
+                size=(0.062, 0.24, 0.24),
+                location=(sx * 0.115, -0.04, 0.49),
+                material=pal["timber"],
                 bevel_width=0.008,
+            )
+        )
+        objs.append(
+            make_box(
+                f"Crossbow_YokeBrace_{tag}",
+                size=(0.072, 0.14, 0.055),
+                location=(sx * 0.115, -0.04, 0.40),
+                material=pal["bronze"],
+                bevel_width=0.004,
             )
         )
     objs.append(
@@ -1927,65 +1278,87 @@ def build_crossbow(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]
             "Crossbow_ElevationAxle",
             vertices=12,
             radius=0.040,
-            depth=0.30,
-            location=(0.0, -0.04, 0.71),
+            depth=0.32,
+            location=(0.0, -0.04, 0.58),
             material=pal["bronze"],
-            bevel_width=0.006,
+            bevel_width=0.005,
             rotation=(0.0, math.radians(90.0), 0.0),
         )
     )
 
-    # Ballista assembly tilted 22 deg upward (+Y forward)
-    tilt = math.radians(22.0)
+    # Oversized oak-timber & brass repeating siege crossbow tilted 20 deg upward (+Y forward)
+    tilt = math.radians(20.0)
     b_rot = (tilt, 0.0, 0.0)
-    b_pivot = Vector((0.0, 0.0, 0.74))
+    b_pivot = Vector((0.0, 0.0, 0.61))
     b_m = Euler(b_rot, "XYZ").to_matrix()
 
     def to_b(x: float, y: float, z: float) -> tuple[float, float, float]:
         return tuple(b_pivot + b_m @ Vector((x, y, z)))
 
-    # Slotted twin-rail stock & under-keel spine
+    # Massive varnished oak-timber tiller stock + slotted dark-steel guide rails
+    objs.append(
+        make_box(
+            "Crossbow_TimberStock",
+            size=(0.13, 0.74, 0.088),
+            location=to_b(0.0, -0.01, -0.015),
+            material=pal["timber"],
+            bevel_width=0.009,
+            rotation=b_rot,
+        )
+    )
     for sx, tag in ((-1.0, "L"), (1.0, "R")):
         objs.append(
             make_box(
-                f"Crossbow_Rail_{tag}",
-                size=(0.042, 0.72, 0.055),
-                location=to_b(sx * 0.042, 0.02, 0.02),
+                f"Crossbow_GuideRail_{tag}",
+                size=(0.032, 0.74, 0.036),
+                location=to_b(sx * 0.044, 0.01, 0.040),
                 material=pal["steel"],
-                bevel_width=0.005,
+                bevel_width=0.004,
                 rotation=b_rot,
             )
         )
+    # Brass stock straps
+    for idx, sy in enumerate((-0.24, 0.02, 0.24)):
+        objs.append(
+            make_box(
+                f"Crossbow_StockStrap_{idx}",
+                size=(0.145, 0.042, 0.098),
+                location=to_b(0.0, sy, -0.015),
+                material=pal["bronze"],
+                bevel_width=0.004,
+                rotation=b_rot,
+            )
+        )
+
+    # Repeating timber & brass bolt hopper + rear brass windlass crank & ratchet gear
     objs.append(
         make_box(
-            "Crossbow_UnderKeel",
-            size=(0.082, 0.64, 0.068),
-            location=to_b(0.0, -0.01, -0.032),
-            material=pal["bronze"],
+            "Crossbow_RepeaterHopper",
+            size=(0.155, 0.24, 0.115),
+            location=to_b(0.0, -0.21, 0.075),
+            material=pal["timber"],
             bevel_width=0.007,
             rotation=b_rot,
         )
     )
-
-    # Repeating bolt housing & rear windlass crank wheel
     objs.append(
         make_box(
-            "Crossbow_RepeaterBox",
-            size=(0.145, 0.24, 0.095),
-            location=to_b(0.0, -0.18, 0.05),
-            material=pal["steel"],
-            bevel_width=0.007,
+            "Crossbow_RepeaterCap",
+            size=(0.168, 0.255, 0.028),
+            location=to_b(0.0, -0.21, 0.132),
+            material=pal["bronze"],
+            bevel_width=0.004,
             rotation=b_rot,
         )
     )
     objs.append(
         make_torus(
             "Crossbow_WindlassWheel",
-            major_r=0.082,
-            minor_r=0.014,
+            major_r=0.088,
+            minor_r=0.015,
             major_segs=16,
             minor_segs=6,
-            location=to_b(0.115, -0.25, 0.02),
+            location=to_b(0.12, -0.26, 0.01),
             material=pal["bronze"],
             rotation=(tilt, math.radians(90.0), 0.0),
         )
@@ -1993,24 +1366,24 @@ def build_crossbow(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]
     objs.append(
         make_gear_wheel(
             "Crossbow_RatchetGear",
-            outer_r=0.075,
-            root_r=0.058,
-            hub_r=0.024,
+            outer_r=0.082,
+            root_r=0.064,
+            hub_r=0.026,
             thickness=0.024,
             teeth=12,
             material=pal["bronze"],
-            location=to_b(-0.105, -0.24, 0.02),
+            location=to_b(-0.115, -0.25, 0.01),
             rotation=(tilt, math.radians(90.0), 0.0),
         )
     )
 
-    # Dual bronze torsion drums at front prod frame
+    # Heavy brass & timber prod crosshead + dual brass torsion drums
     objs.append(
         make_box(
-            "Crossbow_ProdFrame",
-            size=(0.36, 0.12, 0.09),
+            "Crossbow_ProdCrossbeam",
+            size=(0.39, 0.13, 0.092),
             location=to_b(0.0, 0.26, 0.01),
-            material=pal["steel"],
+            material=pal["timber"],
             bevel_width=0.008,
             rotation=b_rot,
         )
@@ -2020,105 +1393,105 @@ def build_crossbow(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]
             make_cyl(
                 f"Crossbow_TorsionDrum_{tag}",
                 vertices=16,
-                radius=0.068,
-                depth=0.19,
-                location=to_b(sx * 0.155, 0.27, 0.02),
+                radius=0.072,
+                depth=0.20,
+                location=to_b(sx * 0.165, 0.27, 0.025),
                 material=pal["bronze"],
-                bevel_width=0.008,
+                bevel_width=0.007,
                 rotation=b_rot,
             )
         )
         objs.append(
             make_gear_wheel(
                 f"Crossbow_TorsionCap_{tag}",
-                outer_r=0.078,
-                root_r=0.062,
+                outer_r=0.082,
+                root_r=0.064,
                 hub_r=0.026,
                 thickness=0.024,
                 teeth=10,
                 material=pal["bronze"],
-                location=to_b(sx * 0.155, 0.27, 0.125),
+                location=to_b(sx * 0.165, 0.27, 0.135),
                 rotation=b_rot,
             )
         )
 
-        # Recurved laminated bow limbs extending outward within +-0.43m (<= 0.92m total width)
+        # Wide recurved oak-timber bow limbs (total span ~0.88m <= 0.92m)
         limb_local = [
-            (sx * 0.15, 0.27, 0.02),
-            (sx * 0.27, 0.24, 0.03),
-            (sx * 0.38, 0.15, 0.045),
-            (sx * 0.43, 0.02, 0.06),
-            (sx * 0.41, -0.06, 0.065),
+            (sx * 0.16, 0.27, 0.025),
+            (sx * 0.29, 0.24, 0.035),
+            (sx * 0.40, 0.14, 0.048),
+            (sx * 0.435, 0.01, 0.058),
+            (sx * 0.41, -0.08, 0.062),
         ]
         limb_world = [to_b(*p) for p in limb_local]
         objs.append(
             make_swept_beam(
-                f"Crossbow_Limb_{tag}",
+                f"Crossbow_TimberLimb_{tag}",
                 points=limb_world,
-                widths=[0.056, 0.048, 0.038, 0.028, 0.020],
-                thicks=[0.050, 0.042, 0.034, 0.024, 0.018],
-                material=pal["steel"],
+                widths=[0.064, 0.056, 0.046, 0.036, 0.026],
+                thicks=[0.056, 0.048, 0.038, 0.028, 0.020],
+                material=pal["timber"],
                 bevel_width=0.004,
             )
         )
-        # Bronze limb tip nock & collar
+        # Brass limb collar & nock tip
         objs.append(
             make_cyl(
-                f"Crossbow_LimbTip_{tag}",
+                f"Crossbow_LimbNock_{tag}",
                 vertices=10,
-                radius=0.022,
-                depth=0.045,
-                location=to_b(sx * 0.41, -0.06, 0.065),
+                radius=0.025,
+                depth=0.052,
+                location=to_b(sx * 0.41, -0.08, 0.062),
                 material=pal["bronze"],
                 bevel_width=0.004,
                 rotation=b_rot,
             )
         )
 
-        # Taut bowstring cylinder from limb tip to rear trigger latch
-        tip_v = Vector(to_b(sx * 0.41, -0.06, 0.065))
-        latch_v = Vector(to_b(0.0, -0.18, 0.075))
+        # Taut glowing cyan bowstring pulled back to trigger latch
+        tip_v = Vector(to_b(sx * 0.41, -0.08, 0.062))
+        latch_v = Vector(to_b(0.0, -0.17, 0.072))
         mid_v = (tip_v + latch_v) * 0.5
         vec = latch_v - tip_v
         str_rot = vec.to_track_quat("Z", "Y").to_euler()
         objs.append(
             make_cyl(
-                f"Crossbow_Bowstring_{tag}",
+                f"Crossbow_CyanBowstring_{tag}",
                 vertices=8,
-                radius=0.007,
+                radius=0.006,
                 depth=vec.length,
                 location=tuple(mid_v),
-                material=pal["bronze"],
+                material=pal["cyan"],
                 bevel_width=0.0,
                 rotation=tuple(str_rot),
             )
         )
 
-    # Front steel foot stirrup
+    # Front bronze foot stirrup
     objs.append(
         make_swept_beam(
             "Crossbow_Stirrup",
             points=[
-                to_b(-0.08, 0.34, 0.0),
-                to_b(-0.07, 0.42, -0.03),
-                to_b(0.07, 0.42, -0.03),
-                to_b(0.08, 0.34, 0.0),
+                to_b(-0.08, 0.36, -0.01),
+                to_b(-0.07, 0.44, -0.03),
+                to_b(0.07, 0.44, -0.03),
+                to_b(0.08, 0.36, -0.01),
             ],
             widths=[0.022] * 4,
             thicks=[0.022] * 4,
-            material=pal["steel"],
-            bevel_width=0.003,
+            material=pal["bronze"],
+            bevel_width=0.002,
         )
     )
 
-    # Glowing azure bolt loaded on the slotted rail
+    # Heavy glowing azure fletched bolt loaded on the slotted rail
     objs.append(
         make_cyl(
             "Crossbow_BoltShaft",
             vertices=8,
-            radius=0.015,
-            depth=0.52,
-            location=to_b(0.0, 0.08, 0.068),
+            radius=0.018,
+            depth=0.55,
+            location=to_b(0.0, 0.11, 0.075),
             material=pal["azure"],
             bevel_width=0.0,
             rotation=(tilt + math.radians(90.0), 0.0, 0.0),
@@ -2126,14 +1499,253 @@ def build_crossbow(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]
     )
     objs.append(
         make_crystal_prism(
-            "Crossbow_BoltHead",
-            radius=0.042,
-            height=0.14,
+            "Crossbow_BoltBroadhead",
+            radius=0.048,
+            height=0.16,
             sides=4,
             material=pal["azure"],
-            location=to_b(0.0, 0.37, 0.068),
+            location=to_b(0.0, 0.41, 0.075),
             rotation=(tilt - math.radians(90.0), 0.0, 0.0),
-            body_ratio=0.20,
+            body_ratio=0.18,
+        )
+    )
+    # 3 angled glowing azure fletching vanes at rear of bolt
+    for i, vang in enumerate((0.0, 120.0, 240.0)):
+        rad = math.radians(vang)
+        vx = math.sin(rad) * 0.032
+        vz = math.cos(rad) * 0.032
+        objs.append(
+            make_box(
+                f"Crossbow_BoltFletch_{i}",
+                size=(0.010, 0.10, 0.042),
+                location=to_b(vx, -0.11, 0.075 + vz),
+                material=pal["azure"],
+                bevel_width=0.0,
+                rotation=(tilt, -rad, 0.0),
+            )
+        )
+
+    return objs
+
+
+# ---------------------------------------------------------------------------
+# 4. turret_sun.glb — Sun Tower
+# ---------------------------------------------------------------------------
+def build_turret_sun(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
+    """Warm carved stepped sandstone obelisk wrapped in bronze bands, crowned with a LARGE ornate 12-ray gilded sun-burst halo ring focusing a blazing golden solar orb."""
+    objs: list[bpy.types.Object] = []
+    oct_rot = (0.0, 0.0, math.radians(22.5))
+
+    # Stepped warm sandstone sanctuary base
+    objs.append(
+        make_cone(
+            "Sun_Plinth",
+            vertices=8,
+            radius1=0.41,
+            radius2=0.35,
+            depth=0.13,
+            location=(0.0, 0.0, 0.065),
+            material=pal["stone"],
+            bevel_width=0.010,
+            rotation=oct_rot,
+        )
+    )
+    objs.append(
+        make_cone(
+            "Sun_Pedestal",
+            vertices=8,
+            radius1=0.32,
+            radius2=0.25,
+            depth=0.15,
+            location=(0.0, 0.0, 0.195),
+            material=pal["stone"],
+            bevel_width=0.009,
+            rotation=oct_rot,
+        )
+    )
+
+    # Tall carved tapered warm sandstone obelisk shaft
+    objs.append(
+        make_cone(
+            "Sun_ObeliskSpire",
+            vertices=8,
+            radius1=0.225,
+            radius2=0.115,
+            depth=0.68,
+            location=(0.0, 0.0, 0.60),
+            material=pal["stone"],
+            bevel_width=0.009,
+            rotation=oct_rot,
+        )
+    )
+
+    # 4 carved sandstone corner buttress ribs flanking lower obelisk
+    for i in range(4):
+        ang = math.radians(45.0 + i * 90.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        objs.append(
+            make_swept_beam(
+                f"Sun_Buttress_{i}",
+                points=[
+                    (0.37 * ca, 0.37 * sa, 0.08),
+                    (0.32 * ca, 0.32 * sa, 0.28),
+                    (0.24 * ca, 0.24 * sa, 0.52),
+                    (0.16 * ca, 0.16 * sa, 0.74),
+                ],
+                widths=[0.082, 0.072, 0.060, 0.048],
+                thicks=[0.095, 0.082, 0.068, 0.052],
+                material=pal["stone"],
+                bevel_width=0.006,
+            )
+        )
+        objs.append(
+            make_cone(
+                f"Sun_ButtressFinial_{i}",
+                vertices=4,
+                radius1=0.040,
+                radius2=0.006,
+                depth=0.11,
+                location=(0.33 * ca, 0.33 * sa, 0.36),
+                material=pal["bronze"],
+                bevel_width=0.003,
+                rotation=(0.0, 0.0, ang),
+            )
+        )
+
+    # Bronze girdle bands wrapping the sandstone obelisk
+    for idx, (bz, br) in enumerate(((0.27, 0.245), (0.56, 0.195), (0.85, 0.145))):
+        objs.append(
+            make_torus(
+                f"Sun_BronzeBand_{idx}",
+                major_r=br,
+                minor_r=0.017,
+                major_segs=20,
+                minor_segs=8,
+                location=(0.0, 0.0, bz),
+                material=pal["bronze"],
+            )
+        )
+
+    # Ornate bronze crescent/fork pedestal at obelisk capital (z = 0.94..1.10)
+    objs.append(
+        make_cone(
+            "Sun_Capital",
+            vertices=8,
+            radius1=0.125,
+            radius2=0.185,
+            depth=0.10,
+            location=(0.0, 0.0, 0.96),
+            material=pal["bronze"],
+            bevel_width=0.007,
+            rotation=oct_rot,
+        )
+    )
+    for sx, tag in ((-1.0, "L"), (1.0, "R")):
+        objs.append(
+            make_swept_beam(
+                f"Sun_HaloCradle_{tag}",
+                points=[
+                    (sx * 0.11, 0.0, 0.99),
+                    (sx * 0.21, 0.0, 1.09),
+                    (sx * 0.24, 0.0, 1.24),
+                ],
+                widths=[0.042, 0.036, 0.028],
+                thicks=[0.046, 0.038, 0.030],
+                material=pal["bronze"],
+                bevel_width=0.003,
+            )
+        )
+
+    # LARGE ornate gilded sun-burst rayed halo ring (12 radiating solar rays!)
+    # Tilted slightly backward (80 deg around X) so it faces forward (+Y) and slightly upward toward isometric viewer
+    halo_ctr = Vector((0.0, 0.0, 1.28))
+    halo_rot = (math.radians(82.0), 0.0, 0.0)
+    halo_m = Euler(halo_rot, "XYZ").to_matrix()
+
+    objs.append(
+        make_torus(
+            "Sun_HaloOuterRing",
+            major_r=0.228,
+            minor_r=0.025,
+            major_segs=32,
+            minor_segs=8,
+            location=tuple(halo_ctr),
+            material=pal["bronze"],
+            rotation=halo_rot,
+        )
+    )
+    objs.append(
+        make_torus(
+            "Sun_HaloInnerRing",
+            major_r=0.148,
+            minor_r=0.017,
+            major_segs=24,
+            minor_segs=8,
+            location=tuple(halo_ctr),
+            material=pal["bronze"],
+            rotation=halo_rot,
+        )
+    )
+
+    # 12 radiating gilded bronze solar rays around the halo ring (diameter across tips ~0.82m <= 0.88m)
+    for i in range(12):
+        ang = math.radians(i * 30.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        is_major = (i % 2 == 0)
+        r_start = 0.225
+        r_tip = 0.415 if is_major else 0.345
+        base_rad = 0.048 if is_major else 0.034
+        p_base = halo_ctr + halo_m @ Vector((r_start * ca, r_start * sa, 0.0))
+        p_tip = halo_ctr + halo_m @ Vector((r_tip * ca, r_tip * sa, 0.0))
+        mid = (p_base + p_tip) * 0.5
+        ray_dir = (p_tip - p_base).normalized()
+        ray_rot = ray_dir.to_track_quat("Z", "Y").to_euler()
+        objs.append(
+            make_cone(
+                f"Sun_HaloRay_{i}",
+                vertices=4,
+                radius1=base_rad,
+                radius2=0.004,
+                depth=(p_tip - p_base).length,
+                location=tuple(mid),
+                material=pal["bronze"],
+                bevel_width=0.0,
+                rotation=tuple(ray_rot),
+            )
+        )
+        # Inner bridge strut connecting inner ring to outer ring
+        p_in = halo_ctr + halo_m @ Vector((0.148 * ca, 0.148 * sa, 0.0))
+        objs.append(
+            make_strut(
+                f"Sun_HaloBridge_{i}",
+                tuple(p_in),
+                tuple(p_base),
+                radius=0.015,
+                vertices=6,
+                material=pal["bronze"],
+            )
+        )
+
+    # Blazing golden faceted solar orb focused at the center of the sun-burst halo
+    objs.append(
+        make_crystal_orb_cut(
+            "Sun_SolarOrb",
+            radius=0.098,
+            material=pal["gold"],
+            location=tuple(halo_ctr),
+            subdivisions=2,
+        )
+    )
+    objs.append(
+        make_crystal_prism(
+            "Sun_SolarFlareRing",
+            radius=0.118,
+            height=0.042,
+            sides=12,
+            material=pal["gold"],
+            location=tuple(halo_ctr),
+            rotation=halo_rot,
+            body_ratio=0.35,
         )
     )
 
@@ -2141,79 +1753,625 @@ def build_crossbow(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]
 
 
 # ---------------------------------------------------------------------------
-# 7. whirlibase.glb
+# 5. turret_rain.glb — Rain / Ice Tower
 # ---------------------------------------------------------------------------
-def build_whirlibase(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Circular tiered stone-and-bronze sky-hangar pad, recessed azure rune ring, 4 mooring clamps & corner beacons."""
+def build_turret_rain(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
+    """Pale weathered sandstone spire with mossy rim, crowned with 6 tall jagged frosted aqua-blue ice crystal fins fanning outward around a glowing turquoise rain core."""
     objs: list[bpy.types.Object] = []
+    oct_rot = (0.0, 0.0, math.radians(22.5))
 
-    # Circular tiered gothic stone base
+    # Pale weathered sandstone stepped sanctuary plinth
     objs.append(
         make_cone(
-            "Whirlibase_Plinth",
-            vertices=24,
-            radius1=0.46,
-            radius2=0.42,
-            depth=0.09,
-            location=(0.0, 0.0, 0.045),
+            "Rain_Plinth",
+            vertices=8,
+            radius1=0.41,
+            radius2=0.35,
+            depth=0.13,
+            location=(0.0, 0.0, 0.065),
             material=pal["stone"],
-            bevel_width=0.01,
+            bevel_width=0.010,
+            rotation=oct_rot,
         )
     )
     objs.append(
         make_cone(
-            "Whirlibase_DeckTier",
-            vertices=24,
-            radius1=0.39,
-            radius2=0.36,
-            depth=0.11,
-            location=(0.0, 0.0, 0.14),
+            "Rain_Pedestal",
+            vertices=8,
+            radius1=0.32,
+            radius2=0.25,
+            depth=0.13,
+            location=(0.0, 0.0, 0.19),
             material=pal["stone"],
-            bevel_width=0.01,
+            bevel_width=0.009,
+            rotation=oct_rot,
         )
     )
 
-    # 8 radial stone skirt buttresses
+    # Mossy rim blocks & weathered moss shoulders around base
     for i in range(8):
         ang = math.radians(i * 45.0)
+        mr = 0.355 if i % 2 == 0 else 0.305
+        mz = 0.145 if i % 2 == 0 else 0.215
         objs.append(
             make_box(
-                f"Whirlibase_Buttress_{i}",
-                size=(0.085, 0.075, 0.14),
-                location=(0.40 * math.cos(ang), 0.40 * math.sin(ang), 0.09),
+                f"Rain_MossRim_{i}",
+                size=(0.135, 0.105, 0.055),
+                location=(mr * math.cos(ang), mr * math.sin(ang), mz),
+                material=pal["moss"],
+                bevel_width=0.010,
+                rotation=(0.0, 0.0, ang),
+            )
+        )
+
+    # Tapered weathered sandstone spire column + 4 stone buttresses
+    objs.append(
+        make_cone(
+            "Rain_SandstoneSpire",
+            vertices=8,
+            radius1=0.23,
+            radius2=0.145,
+            depth=0.66,
+            location=(0.0, 0.0, 0.56),
+            material=pal["stone"],
+            bevel_width=0.009,
+            rotation=oct_rot,
+        )
+    )
+    for i in range(4):
+        ang = math.radians(45.0 + i * 90.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        objs.append(
+            make_swept_beam(
+                f"Rain_Buttress_{i}",
+                points=[
+                    (0.36 * ca, 0.36 * sa, 0.11),
+                    (0.30 * ca, 0.30 * sa, 0.34),
+                    (0.21 * ca, 0.21 * sa, 0.62),
+                    (0.16 * ca, 0.16 * sa, 0.84),
+                ],
+                widths=[0.088, 0.075, 0.060, 0.048],
+                thicks=[0.095, 0.080, 0.065, 0.050],
                 material=pal["stone"],
+                bevel_width=0.006,
+            )
+        )
+        objs.append(
+            make_box(
+                f"Rain_ButtressMoss_{i}",
+                size=(0.085, 0.095, 0.040),
+                location=(0.29 * ca, 0.29 * sa, 0.38),
+                material=pal["moss"],
                 bevel_width=0.008,
                 rotation=(0.0, 0.0, ang),
             )
         )
 
-    # Concentric bronze landing rings & steel deck plate
+    # Forged iron & bronze crystal-crown cradle collar at z = 0.86..0.93
     objs.append(
-        make_cyl(
-            "Whirlibase_SteelPlate",
-            vertices=24,
-            radius=0.31,
-            depth=0.032,
-            location=(0.0, 0.0, 0.205),
+        make_cone(
+            "Rain_CrownCollar",
+            vertices=16,
+            radius1=0.155,
+            radius2=0.215,
+            depth=0.12,
+            location=(0.0, 0.0, 0.88),
             material=pal["steel"],
-            bevel_width=0.006,
+            bevel_width=0.007,
         )
     )
     objs.append(
         make_torus(
-            "Whirlibase_OuterRing",
-            major_r=0.335,
-            minor_r=0.020,
-            major_segs=32,
+            "Rain_CrownBronzeBand",
+            major_r=0.210,
+            minor_r=0.019,
+            major_segs=24,
             minor_segs=8,
-            location=(0.0, 0.0, 0.212),
+            location=(0.0, 0.0, 0.91),
             material=pal["bronze"],
         )
     )
     objs.append(
         make_torus(
-            "Whirlibase_InnerRing",
-            major_r=0.165,
+            "Rain_SpireMidBand",
+            major_r=0.205,
+            minor_r=0.016,
+            major_segs=24,
+            minor_segs=8,
+            location=(0.0, 0.0, 0.56),
+            material=pal["bronze"],
+        )
+    )
+    objs.extend(
+        make_rivet_ring(
+            "Rain_Collar",
+            radius=0.212,
+            z=0.91,
+            count=12,
+            rivet_r=0.012,
+            material=pal["bronze"],
+        )
+    )
+    # 6 iron containment claw ribs gripping the crystal crown
+    for i in range(6):
+        ang = math.radians(i * 60.0 + 15.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        objs.append(
+            make_swept_beam(
+                f"Rain_CrownClaw_{i}",
+                points=[
+                    (0.18 * ca, 0.18 * sa, 0.78),
+                    (0.24 * ca, 0.24 * sa, 0.91),
+                    (0.25 * ca, 0.25 * sa, 1.04),
+                    (0.22 * ca, 0.22 * sa, 1.13),
+                ],
+                widths=[0.032, 0.028, 0.022, 0.014],
+                thicks=[0.032, 0.028, 0.022, 0.014],
+                material=pal["steel"],
+                bevel_width=0.002,
+            )
+        )
+
+    # 6 TALL jagged translucent frosted aqua-blue ice crystal fins fanning outward!
+    for i in range(6):
+        ang = math.radians(i * 60.0 + 15.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        fin_h = 0.64 if i % 2 == 0 else 0.52
+        fin_tilt = math.radians(22.0 if i % 2 == 0 else 26.0)
+
+        # Build custom jagged asymmetric 5-sided ice crystal blade via BMesh
+        bm = bmesh.new()
+        r_base = 0.048
+        pts_ring_b = []
+        pts_ring_m = []
+        pts_ring_u = []
+        for s in range(5):
+            sang = (2.0 * math.pi * s) / 5.0
+            rx_scale = 1.45 if s in (0, 2, 3) else 0.65
+            lx = r_base * math.cos(sang) * rx_scale
+            ly = r_base * math.sin(sang) * 0.48
+            pts_ring_b.append(bm.verts.new((lx, ly, 0.0)))
+            pts_ring_m.append(bm.verts.new((lx * 1.04, ly * 0.96, fin_h * 0.48)))
+            pts_ring_u.append(bm.verts.new((lx * 0.48, ly * 0.45, fin_h * 0.80)))
+        apex = bm.verts.new((0.012, 0.0, fin_h))
+        bot_c = bm.verts.new((0.0, 0.0, -0.04))
+
+        for s in range(5):
+            ns = (s + 1) % 5
+            bm.faces.new((pts_ring_b[s], pts_ring_b[ns], pts_ring_m[ns], pts_ring_m[s]))
+            bm.faces.new((pts_ring_m[s], pts_ring_m[ns], pts_ring_u[ns], pts_ring_u[s]))
+            bm.faces.new((pts_ring_u[s], pts_ring_u[ns], apex))
+            bm.faces.new((pts_ring_b[ns], pts_ring_b[s], bot_c))
+
+        # Orient crystal blade radially outward and tilted outward by fin_tilt
+        tilt_rot = (Euler((0.0, 0.0, ang), "XYZ").to_matrix() @ Euler((0.0, fin_tilt, 0.0), "XYZ").to_matrix()).to_euler()
+        objs.append(
+            make_bmesh_part(
+                f"Rain_IceCrystalFin_{i}",
+                bm,
+                pal["emerald"],
+                location=(0.155 * ca, 0.155 * sa, 0.87),
+                rotation=tuple(tilt_rot),
+            )
+        )
+
+        # Secondary jagged outer ice shard spur at collar base
+        spur_rot = (Euler((0.0, 0.0, ang + 0.16), "XYZ").to_matrix() @ Euler((0.0, math.radians(42.0), 0.0), "XYZ").to_matrix()).to_euler()
+        objs.append(
+            make_crystal_prism(
+                f"Rain_IceSpur_{i}",
+                radius=0.032,
+                height=0.22,
+                sides=5,
+                material=pal["emerald"],
+                location=(0.215 * ca, 0.215 * sa, 0.86),
+                rotation=tuple(spur_rot),
+                body_ratio=0.45,
+                taper=0.72,
+            )
+        )
+
+    # Glowing turquoise rain core suspended in center of the 6 fanning ice crystal fins
+    objs.append(
+        make_crystal_orb_cut(
+            "Rain_TurquoiseCore",
+            radius=0.088,
+            material=pal["emerald"],
+            location=(0.0, 0.0, 1.12),
+            subdivisions=2,
+        )
+    )
+    objs.append(
+        make_crystal_prism(
+            "Rain_CoreSpire",
+            radius=0.048,
+            height=0.30,
+            sides=6,
+            material=pal["emerald"],
+            location=(0.0, 0.0, 1.15),
+            body_ratio=0.36,
+        )
+    )
+
+    return objs
+
+
+# ---------------------------------------------------------------------------
+# 6. turret_wind.glb — Wind Tower
+# ---------------------------------------------------------------------------
+def build_turret_wind(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
+    """Warm sandstone-and-timber tapering windmill tower topped with 4 LARGE classic NetStorm cream-canvas & oak windmill sails (~0.86m span) spinning around a brass rotor hub & glowing azure core."""
+    objs: list[bpy.types.Object] = []
+    oct_rot = (0.0, 0.0, math.radians(22.5))
+
+    # Warm stepped sandstone windmill foundation
+    objs.append(
+        make_cone(
+            "Wind_Plinth",
+            vertices=8,
+            radius1=0.41,
+            radius2=0.35,
+            depth=0.13,
+            location=(0.0, 0.0, 0.065),
+            material=pal["stone"],
+            bevel_width=0.010,
+            rotation=oct_rot,
+        )
+    )
+    objs.append(
+        make_cone(
+            "Wind_BaseTier",
+            vertices=8,
+            radius1=0.32,
+            radius2=0.27,
+            depth=0.16,
+            location=(0.0, 0.0, 0.20),
+            material=pal["stone"],
+            bevel_width=0.008,
+            rotation=oct_rot,
+        )
+    )
+
+    # Tapering sandstone windmill tower body
+    objs.append(
+        make_cone(
+            "Wind_TowerBody",
+            vertices=8,
+            radius1=0.26,
+            radius2=0.175,
+            depth=0.68,
+            location=(0.0, 0.0, 0.61),
+            material=pal["stone"],
+            bevel_width=0.008,
+            rotation=oct_rot,
+        )
+    )
+
+    # Exposed oak-timber frame: 8 tapered corner posts + horizontal timber collar beams
+    for i in range(8):
+        ang = math.radians(22.5 + i * 45.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        objs.append(
+            make_strut(
+                f"Wind_TimberPost_{i}",
+                (0.265 * ca, 0.265 * sa, 0.25),
+                (0.180 * ca, 0.180 * sa, 0.96),
+                radius=0.024,
+                vertices=6,
+                material=pal["timber"],
+            )
+        )
+    for idx, (tz, tr) in enumerate(((0.32, 0.255), (0.62, 0.222), (0.94, 0.188))):
+        objs.append(
+            make_torus(
+                f"Wind_TimberBelt_{idx}",
+                major_r=tr,
+                minor_r=0.018,
+                major_segs=16,
+                minor_segs=6,
+                location=(0.0, 0.0, tz),
+                material=pal["timber"],
+            )
+        )
+
+    # Open oak-timber & brass lantern gallery housing the glowing azure core (z = 0.95..1.16)
+    objs.append(
+        make_cyl(
+            "Wind_GalleryDeck",
+            vertices=8,
+            radius=0.225,
+            depth=0.048,
+            location=(0.0, 0.0, 0.96),
+            material=pal["timber"],
+            bevel_width=0.006,
+            rotation=oct_rot,
+        )
+    )
+    for i in range(4):
+        ang = math.radians(45.0 + i * 90.0)
+        objs.append(
+            make_cyl(
+                f"Wind_GalleryPillar_{i}",
+                vertices=8,
+                radius=0.024,
+                depth=0.20,
+                location=(0.165 * math.cos(ang), 0.165 * math.sin(ang), 1.07),
+                material=pal["timber"],
+                bevel_width=0.003,
+            )
+        )
+    objs.append(
+        make_crystal_prism(
+            "Wind_AzureCore",
+            radius=0.095,
+            height=0.21,
+            sides=6,
+            material=pal["azure"],
+            location=(0.0, 0.0, 1.07),
+            body_ratio=0.52,
+        )
+    )
+
+    # Timber & bronze windmill cap/nacelle housing (z = 1.18..1.34)
+    objs.append(
+        make_cone(
+            "Wind_NacelleCap",
+            vertices=8,
+            radius1=0.215,
+            radius2=0.115,
+            depth=0.16,
+            location=(0.0, 0.0, 1.24),
+            material=pal["timber"],
+            bevel_width=0.008,
+            rotation=oct_rot,
+        )
+    )
+    objs.append(
+        make_torus(
+            "Wind_NacelleBand",
+            major_r=0.205,
+            minor_r=0.015,
+            major_segs=16,
+            minor_segs=6,
+            location=(0.0, 0.0, 1.17),
+            material=pal["bronze"],
+        )
+    )
+    objs.append(
+        make_crystal_prism(
+            "Wind_RoofFinial",
+            radius=0.042,
+            height=0.12,
+            sides=6,
+            material=pal["azure"],
+            location=(0.0, 0.0, 1.37),
+        )
+    )
+
+    # Forward-tilted brass rotor shaft & hub (+Y front)
+    hub_tilt = math.radians(-8.0)  # tilts shaft slightly upward (+Z as it goes +Y)
+    hub_center = Vector((0.0, 0.24, 1.17))
+    hub_rot = (hub_tilt, 0.0, 0.0)
+    hub_m = Euler(hub_rot, "XYZ").to_matrix()
+
+    objs.append(
+        make_cyl(
+            "Wind_RotorAxle",
+            vertices=14,
+            radius=0.046,
+            depth=0.22,
+            location=tuple(hub_center - hub_m @ Vector((0.0, 0.07, 0.0))),
+            material=pal["bronze"],
+            bevel_width=0.004,
+            rotation=(math.radians(90.0) + hub_tilt, 0.0, 0.0),
+        )
+    )
+    objs.append(
+        make_cyl(
+            "Wind_RotorHub",
+            vertices=16,
+            radius=0.076,
+            depth=0.08,
+            location=tuple(hub_center),
+            material=pal["bronze"],
+            bevel_width=0.008,
+            rotation=(math.radians(90.0) + hub_tilt, 0.0, 0.0),
+        )
+    )
+    objs.append(
+        make_crystal_orb_cut(
+            "Wind_HubBeacon",
+            radius=0.042,
+            material=pal["azure"],
+            location=tuple(hub_center + hub_m @ Vector((0.0, 0.045, 0.0))),
+            subdivisions=1,
+        )
+    )
+
+    # 4 LARGE classic NetStorm cream-canvas & oak windmill sails (X-cross spanning ~0.86m)
+    sail_pitch = math.radians(16.0)
+    for i in range(4):
+        ang = math.radians(45.0 + i * 90.0)
+        # Local frame in hub X-Z plane: radial dir u_r, tangential dir u_t
+        u_r = Vector((math.cos(ang), 0.0, math.sin(ang)))
+        u_t = Vector((-math.sin(ang), 0.0, math.cos(ang)))
+        u_n = Vector((0.0, 1.0, 0.0))
+
+        # Apply blade pitch around u_r
+        pitch_t = u_t * math.cos(sail_pitch) + u_n * math.sin(sail_pitch)
+        pitch_n = -u_t * math.sin(sail_pitch) + u_n * math.cos(sail_pitch)
+
+        def to_sail(r: float, t: float, n: float) -> tuple[float, float, float]:
+            local = u_r * r + pitch_t * t + pitch_n * n
+            return tuple(hub_center + hub_m @ local)
+
+        # Long oak-timber main spar proud on both faces
+        objs.append(
+            make_strut(
+                f"Wind_SailSpar_{i}",
+                to_sail(0.05, 0.0, 0.0),
+                to_sail(0.515, 0.0, 0.0),
+                radius=0.019,
+                vertices=8,
+                material=pal["timber"],
+            )
+        )
+
+        # Oak-timber lattice frame (outer edge rails + 4 crossbars proud of the canvas!)
+        w_half = 0.088
+        for side_s, stag in ((-1.0, "L"), (1.0, "R")):
+            objs.append(
+                make_strut(
+                    f"Wind_SailRail_{i}_{stag}",
+                    to_sail(0.135, side_s * w_half, 0.004),
+                    to_sail(0.515, side_s * w_half, 0.004),
+                    radius=0.012,
+                    vertices=6,
+                    material=pal["timber"],
+                )
+            )
+        for j, r_bar in enumerate((0.14, 0.265, 0.39, 0.515)):
+            objs.append(
+                make_strut(
+                    f"Wind_SailBar_{i}_{j}",
+                    to_sail(r_bar, -w_half, 0.010),
+                    to_sail(r_bar, w_half, 0.010),
+                    radius=0.011,
+                    vertices=6,
+                    material=pal["timber"],
+                )
+            )
+
+        # Cream-canvas windmill sail cloth stretched cleanly inside the oak lattice
+        bm_c = bmesh.new()
+        ru_steps = 5
+        tv_steps = 4
+        f_verts: list[list[bmesh.types.BMVert]] = []
+        b_verts: list[list[bmesh.types.BMVert]] = []
+        cloth_half_t = 0.0045
+        for iu in range(ru_steps):
+            u = iu / (ru_steps - 1)
+            rr = 0.142 + u * 0.368
+            row_f: list[bmesh.types.BMVert] = []
+            row_b: list[bmesh.types.BMVert] = []
+            for iv in range(tv_steps):
+                v = iv / (tv_steps - 1)
+                tt = (v - 0.5) * (w_half * 1.90)
+                billow = math.sin(v * math.pi) * math.sin(u * math.pi) * 0.010
+                p_f = Vector(to_sail(rr, tt, 0.002 + billow + cloth_half_t))
+                p_b = Vector(to_sail(rr, tt, 0.002 + billow - cloth_half_t))
+                row_f.append(bm_c.verts.new(p_f))
+                row_b.append(bm_c.verts.new(p_b))
+            f_verts.append(row_f)
+            b_verts.append(row_b)
+
+        for iu in range(ru_steps - 1):
+            for iv in range(tv_steps - 1):
+                bm_c.faces.new((f_verts[iu][iv], f_verts[iu + 1][iv], f_verts[iu + 1][iv + 1], f_verts[iu][iv + 1]))
+                bm_c.faces.new((b_verts[iu][iv], b_verts[iu][iv + 1], b_verts[iu + 1][iv + 1], b_verts[iu + 1][iv]))
+        for iu in range(ru_steps - 1):
+            bm_c.faces.new((f_verts[iu][0], b_verts[iu][0], b_verts[iu + 1][0], f_verts[iu + 1][0]))
+            bm_c.faces.new((f_verts[iu][-1], f_verts[iu + 1][-1], b_verts[iu + 1][-1], b_verts[iu][-1]))
+        for iv in range(tv_steps - 1):
+            bm_c.faces.new((f_verts[0][iv], f_verts[0][iv + 1], b_verts[0][iv + 1], b_verts[0][iv]))
+            bm_c.faces.new((f_verts[-1][iv], b_verts[-1][iv], b_verts[-1][iv + 1], f_verts[-1][iv + 1]))
+
+        objs.append(make_bmesh_part(f"Wind_CanvasSail_{i}", bm_c, pal["canvas"]))
+
+    return objs
+
+
+# ---------------------------------------------------------------------------
+# 7. whirlibase.glb — Whirlibase Sky-Dock
+# ---------------------------------------------------------------------------
+def build_whirlibase(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
+    """Octagonal oak-timber & warm sandstone sky-dock landing pad, concentric golden brass rings, glowing azure cross landing lights, 4 brass mooring clamps & 4 timber wind-vane beacons."""
+    objs: list[bpy.types.Object] = []
+    oct_rot = (0.0, 0.0, math.radians(22.5))
+
+    # Octagonal warm sandstone sky-dock foundation
+    objs.append(
+        make_cone(
+            "Whirlibase_Plinth",
+            vertices=8,
+            radius1=0.46,
+            radius2=0.42,
+            depth=0.09,
+            location=(0.0, 0.0, 0.045),
+            material=pal["stone"],
+            bevel_width=0.010,
+            rotation=oct_rot,
+        )
+    )
+    objs.append(
+        make_cone(
+            "Whirlibase_DeckTier",
+            vertices=8,
+            radius1=0.40,
+            radius2=0.37,
+            depth=0.10,
+            location=(0.0, 0.0, 0.135),
+            material=pal["stone"],
+            bevel_width=0.009,
+            rotation=oct_rot,
+        )
+    )
+
+    # 8 sandstone corner skirt buttresses
+    for i in range(8):
+        ang = math.radians(22.5 + i * 45.0)
+        objs.append(
+            make_box(
+                f"Whirlibase_Buttress_{i}",
+                size=(0.082, 0.072, 0.14),
+                location=(0.39 * math.cos(ang), 0.39 * math.sin(ang), 0.09),
+                material=pal["stone"],
+                bevel_width=0.007,
+                rotation=(0.0, 0.0, ang),
+            )
+        )
+
+    # Oak-timber cross-planked landing deck
+    objs.append(
+        make_cyl(
+            "Whirlibase_TimberSubdeck",
+            vertices=8,
+            radius=0.33,
+            depth=0.026,
+            location=(0.0, 0.0, 0.195),
+            material=pal["timber"],
+            bevel_width=0.004,
+            rotation=oct_rot,
+        )
+    )
+    for idx, px in enumerate((-0.21, -0.14, -0.07, 0.0, 0.07, 0.14, 0.21)):
+        plank_len = 2.0 * math.sqrt(max(0.02, 0.315 * 0.315 - px * px))
+        objs.append(
+            make_box(
+                f"Whirlibase_OakPlank_{idx}",
+                size=(0.058, plank_len, 0.018),
+                location=(px, 0.0, 0.212),
+                material=pal["timber"],
+                bevel_width=0.003,
+            )
+        )
+
+    # Concentric golden brass landing rings + rivet circle
+    objs.append(
+        make_torus(
+            "Whirlibase_OuterBrassRing",
+            major_r=0.335,
+            minor_r=0.020,
+            major_segs=32,
+            minor_segs=8,
+            location=(0.0, 0.0, 0.214),
+            material=pal["bronze"],
+        )
+    )
+    objs.append(
+        make_torus(
+            "Whirlibase_InnerBrassRing",
+            major_r=0.175,
             minor_r=0.016,
             major_segs=24,
             minor_segs=8,
@@ -2223,51 +2381,51 @@ def build_whirlibase(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Objec
     )
     objs.extend(
         make_rivet_ring(
-            "Whirlibase_Pad",
-            radius=0.295,
-            z=0.222,
+            "Whirlibase_Deck",
+            radius=0.31,
+            z=0.224,
             count=16,
             rivet_r=0.010,
             material=pal["bronze"],
         )
     )
 
-    # Recessed glowing pale-azure wind rune ring (8 segmented arc crystals + central compass core)
-    for i in range(8):
-        ang = math.radians(i * 45.0)
+    # Glowing azure cross landing lights (4 radial bars between inner & outer rings) + central compass gem
+    for i in range(4):
+        ang = math.radians(i * 90.0)
         objs.append(
             make_box(
-                f"Whirlibase_RuneSeg_{i}",
-                size=(0.042, 0.135, 0.022),
-                location=(0.242 * math.cos(ang), 0.242 * math.sin(ang), 0.222),
+                f"Whirlibase_CrossLight_{i}",
+                size=(0.038, 0.115, 0.020),
+                location=(0.245 * math.cos(ang), 0.245 * math.sin(ang), 0.222),
                 material=pal["azure"],
-                bevel_width=0.003,
-                rotation=(0.0, 0.0, ang),
+                bevel_width=0.002,
+                rotation=(0.0, 0.0, ang + math.pi * 0.5),
             )
         )
     objs.append(
         make_crystal_prism(
-            "Whirlibase_CenterMedallion",
-            radius=0.11,
-            height=0.045,
+            "Whirlibase_CenterCore",
+            radius=0.072,
+            height=0.044,
             sides=8,
             material=pal["azure"],
-            location=(0.0, 0.0, 0.225),
+            location=(0.0, 0.0, 0.226),
             body_ratio=0.40,
         )
     )
 
-    # 4 articulated brass mooring clamps (at cardinal N/E/S/W)
+    # 4 articulated brass mooring clamps at cardinal sides
     for i in range(4):
         ang = math.radians(i * 90.0)
         ca, sa = math.cos(ang), math.sin(ang)
         objs.append(
             make_box(
                 f"Whirlibase_ClampMount_{i}",
-                size=(0.085, 0.11, 0.095),
-                location=(0.35 * ca, 0.35 * sa, 0.225),
+                size=(0.082, 0.105, 0.088),
+                location=(0.35 * ca, 0.35 * sa, 0.222),
                 material=pal["steel"],
-                bevel_width=0.007,
+                bevel_width=0.006,
                 rotation=(0.0, 0.0, ang),
             )
         )
@@ -2275,65 +2433,64 @@ def build_whirlibase(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Objec
             make_swept_beam(
                 f"Whirlibase_ClampJaw_{i}",
                 points=[
-                    (0.37 * ca, 0.37 * sa, 0.24),
-                    (0.36 * ca, 0.36 * sa, 0.34),
-                    (0.28 * ca, 0.28 * sa, 0.37),
-                    (0.23 * ca, 0.23 * sa, 0.32),
+                    (0.37 * ca, 0.37 * sa, 0.235),
+                    (0.36 * ca, 0.36 * sa, 0.335),
+                    (0.28 * ca, 0.28 * sa, 0.365),
+                    (0.23 * ca, 0.23 * sa, 0.315),
                 ],
-                widths=[0.055, 0.050, 0.042, 0.032],
-                thicks=[0.048, 0.042, 0.034, 0.026],
+                widths=[0.052, 0.048, 0.040, 0.030],
+                thicks=[0.046, 0.040, 0.032, 0.024],
                 material=pal["bronze"],
-                bevel_width=0.004,
-            )
-        )
-
-    # 4 slender corner wind-vane beacon masts (at diagonals, footprint <= 0.94m, h ~0.55m)
-    for i in range(4):
-        ang = math.radians(45.0 + i * 90.0)
-        ca, sa = math.cos(ang), math.sin(ang)
-        mx, my = 0.39 * ca, 0.39 * sa
-        objs.append(
-            make_cyl(
-                f"Whirlibase_MastBase_{i}",
-                vertices=8,
-                radius=0.045,
-                depth=0.14,
-                location=(mx, my, 0.16),
-                material=pal["bronze"],
-                bevel_width=0.006,
-            )
-        )
-        objs.append(
-            make_cyl(
-                f"Whirlibase_MastPole_{i}",
-                vertices=10,
-                radius=0.020,
-                depth=0.28,
-                location=(mx, my, 0.34),
-                material=pal["steel"],
                 bevel_width=0.003,
             )
         )
-        # Small bronze wind-vane fin
+
+    # 4 slender oak-timber wind-vane beacon posts at diagonal corners
+    for i in range(4):
+        ang = math.radians(45.0 + i * 90.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        mx, my = 0.385 * ca, 0.385 * sa
+        objs.append(
+            make_cyl(
+                f"Whirlibase_PostCollar_{i}",
+                vertices=8,
+                radius=0.042,
+                depth=0.12,
+                location=(mx, my, 0.17),
+                material=pal["bronze"],
+                bevel_width=0.005,
+            )
+        )
+        objs.append(
+            make_cyl(
+                f"Whirlibase_TimberPost_{i}",
+                vertices=8,
+                radius=0.024,
+                depth=0.30,
+                location=(mx, my, 0.35),
+                material=pal["timber"],
+                bevel_width=0.003,
+            )
+        )
+        # Cream canvas / brass wind-vane pennant
         objs.append(
             make_box(
-                f"Whirlibase_VaneFin_{i}",
-                size=(0.068, 0.008, 0.045),
-                location=(mx + 0.025 * ca, my + 0.025 * sa, 0.42),
-                material=pal["bronze"],
+                f"Whirlibase_VaneArm_{i}",
+                size=(0.072, 0.010, 0.046),
+                location=(mx + 0.028 * ca, my + 0.028 * sa, 0.435),
+                material=pal["canvas"],
                 bevel_width=0.002,
                 rotation=(0.0, 0.0, ang),
             )
         )
-        # Glowing azure beacon tip reaching ~0.55m
         objs.append(
             make_crystal_prism(
                 f"Whirlibase_Beacon_{i}",
-                radius=0.034,
+                radius=0.036,
                 height=0.095,
                 sides=6,
                 material=pal["azure"],
-                location=(mx, my, 0.502),
+                location=(mx, my, 0.515),
             )
         )
 
@@ -2341,26 +2498,25 @@ def build_whirlibase(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Objec
 
 
 # ---------------------------------------------------------------------------
-# 8. sun_blocker.glb
+# 8. sun_blocker.glb — Sun Blocker Bastion
 # ---------------------------------------------------------------------------
 def build_sun_blocker(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Object]:
-    """Curved thick gothic stone shield wall, gilded bronze sun-burst ribs, steel parapet spikes & amber ward crystal."""
+    """Thick imposing curved warm sandstone bastion shield wall with heavy buttress feet and a GIANT radiant gilded-gold Sun-Face / sunburst relief across its entire front face."""
     objs: list[bpy.types.Object] = []
 
-    # Curved thick gothic stone bastion shield wall facing +Y
+    # Curved thick warm sandstone bastion shield wall facing +Y
     bm_wall = bmesh.new()
-    arc_segs = 12
+    arc_segs = 14
     z_levels = [
-        # (z, y_front, y_back)
-        (0.00, 0.25, -0.16),
+        (0.00, 0.25, -0.17),
         (0.14, 0.24, -0.15),
-        (0.48, 0.20, -0.12),
-        (0.84, 0.16, -0.09),
-        (0.92, 0.17, -0.10),
+        (0.50, 0.20, -0.11),
+        (0.88, 0.16, -0.08),
+        (0.96, 0.17, -0.09),
     ]
     half_angle = math.radians(48.0)
-    arc_radius = 0.49  # keeps outer curved wall <= 0.88m wide (<= 0.94m)
-    arc_cy = -0.27     # centers the curved wall near Y=0
+    arc_radius = 0.50
+    arc_cy = -0.28
 
     front_grid: list[list[bmesh.types.BMVert]] = []
     back_grid: list[list[bmesh.types.BMVert]] = []
@@ -2373,8 +2529,7 @@ def build_sun_blocker(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Obje
             cx, sy = math.cos(ang), math.sin(ang)
             r_f = arc_radius + (yf - 0.18)
             r_b = arc_radius + (yb - 0.18)
-            # Subtle crown arch in top parapet
-            arch_z = zv + (0.045 * math.sin(t * math.pi) if iz >= 3 else 0.0)
+            arch_z = zv + (0.060 * math.sin(t * math.pi) if iz >= 3 else 0.0)
             f_row.append(bm_wall.verts.new((r_f * cx, arc_cy + r_f * sy, arch_z)))
             b_row.append(bm_wall.verts.new((r_b * cx, arc_cy + r_b * sy, arch_z)))
         front_grid.append(f_row)
@@ -2392,145 +2547,178 @@ def build_sun_blocker(pal: dict[str, bpy.types.Material]) -> list[bpy.types.Obje
         bm_wall.faces.new((back_grid[iz][0], front_grid[iz][0], front_grid[iz + 1][0], back_grid[iz + 1][0]))
         bm_wall.faces.new((front_grid[iz][-1], back_grid[iz][-1], back_grid[iz + 1][-1], front_grid[iz + 1][-1]))
 
-    objs.append(make_bmesh_part("Blocker_ShieldWall", bm_wall, pal["stone"], bevel_width=0.008, smooth_angle_deg=26.0))
+    objs.append(make_bmesh_part("Blocker_ShieldWall", bm_wall, pal["stone"], bevel_width=0.007, smooth_angle_deg=26.0))
 
-    # Heavy stepped buttress feet bracing front corners and rear spine
+    # Heavy sandstone buttress feet & bronze ground clamps
     buttress_specs = [
-        ("FrontL", -0.34, 0.25, -0.30, 0.14, math.radians(-28.0)),
-        ("FrontR", 0.34, 0.25, 0.30, 0.14, math.radians(28.0)),
-        ("RearL", -0.22, -0.27, -0.18, -0.06, math.radians(15.0)),
-        ("RearR", 0.22, -0.27, 0.18, -0.06, math.radians(-15.0)),
-        ("RearMid", 0.0, -0.32, 0.0, -0.06, 0.0),
+        ("FrontL", -0.35, 0.25, -0.31, 0.14),
+        ("FrontR", 0.35, 0.25, 0.31, 0.14),
+        ("RearL", -0.23, -0.28, -0.18, -0.06),
+        ("RearR", 0.23, -0.28, 0.18, -0.06),
+        ("RearMid", 0.0, -0.33, 0.0, -0.06),
     ]
-    for tag, x0, y0, x1, y1, _rot in buttress_specs:
+    for tag, x0, y0, x1, y1 in buttress_specs:
         objs.append(
             make_swept_beam(
                 f"Blocker_Buttress_{tag}",
                 points=[
                     (x0, y0, 0.04),
                     ((x0 + x1) * 0.5, (y0 + y1) * 0.5, 0.28),
-                    (x1, y1, 0.58),
+                    (x1, y1, 0.60),
                 ],
-                widths=[0.11, 0.09, 0.07],
-                thicks=[0.12, 0.095, 0.07],
+                widths=[0.115, 0.092, 0.072],
+                thicks=[0.125, 0.098, 0.072],
                 material=pal["stone"],
-                bevel_width=0.008,
+                bevel_width=0.006,
             )
         )
         objs.append(
             make_box(
                 f"Blocker_FootClamp_{tag}",
-                size=(0.13, 0.12, 0.055),
+                size=(0.135, 0.125, 0.055),
                 location=(x0, y0, 0.032),
                 material=pal["bronze"],
-                bevel_width=0.006,
+                bevel_width=0.005,
             )
         )
 
-    # Gilded bronze sun-burst rib reliefs radiating on front face from central crystal hub
-    hub = Vector((0.0, 0.245, 0.48))
-    ray_angles = (-65.0, -40.0, -18.0, 0.0, 18.0, 40.0, 65.0, -115.0, -145.0, 145.0, 115.0)
-    for idx, deg in enumerate(ray_angles):
-        rad = math.radians(deg)
-        ray_len = 0.34 if abs(deg) <= 65.0 else 0.26
-        tx = math.sin(rad) * ray_len
-        tz = math.cos(rad) * ray_len
-        # Curve slightly back along wall curvature
-        ty = -0.065 * (tx * tx / 0.12)
-        objs.append(
-            make_swept_beam(
-                f"Blocker_SunRay_{idx}",
-                points=[
-                    (hub.x + tx * 0.22, hub.y + ty * 0.2, hub.z + tz * 0.22),
-                    (hub.x + tx * 0.65, hub.y + ty * 0.65 - 0.015, hub.z + tz * 0.65),
-                    (hub.x + tx, hub.y + ty - 0.035, hub.z + tz),
-                ],
-                widths=[0.032, 0.024, 0.014],
-                thicks=[0.028, 0.022, 0.014],
-                material=pal["bronze"],
-                bevel_width=0.003,
-            )
-        )
-
-    # Ornate bronze frame collar & upper parapet molding
+    # GIANT radiant gilded-gold Sun-Face / sunburst relief across entire front face!
+    hub = Vector((0.0, 0.268, 0.51))
+    # Large sculpted bronze solar disk medallion
     objs.append(
-        make_torus(
-            "Blocker_WardCollar",
-            major_r=0.125,
-            minor_r=0.022,
-            major_segs=16,
-            minor_segs=8,
-            location=(0.0, 0.235, 0.48),
+        make_cyl(
+            "Blocker_SunFaceDisk",
+            vertices=24,
+            radius=0.165,
+            depth=0.055,
+            location=tuple(hub),
             material=pal["bronze"],
+            bevel_width=0.008,
             rotation=(math.radians(82.0), 0.0, 0.0),
         )
     )
     objs.append(
+        make_torus(
+            "Blocker_SunFaceOuterRing",
+            major_r=0.168,
+            minor_r=0.024,
+            major_segs=24,
+            minor_segs=8,
+            location=(hub.x, hub.y + 0.012, hub.z),
+            material=pal["bronze"],
+            rotation=(math.radians(82.0), 0.0, 0.0),
+        )
+    )
+    # Sculpted Sun-Face brow, nose ridge, and cheek plates on the bronze medallion
+    objs.append(
+        make_box(
+            "Blocker_SunBrow",
+            size=(0.140, 0.036, 0.030),
+            location=(0.0, hub.y + 0.038, hub.z + 0.058),
+            material=pal["bronze"],
+            bevel_width=0.004,
+        )
+    )
+    objs.append(
+        make_box(
+            "Blocker_SunNose",
+            size=(0.034, 0.040, 0.075),
+            location=(0.0, hub.y + 0.044, hub.z + 0.012),
+            material=pal["bronze"],
+            bevel_width=0.004,
+        )
+    )
+
+    # Blazing golden core jewel centered on the Sun-Face medallion
+    objs.append(
+        make_crystal_prism(
+            "Blocker_SolarCoreGem",
+            radius=0.082,
+            height=0.080,
+            sides=8,
+            material=pal["gold"],
+            location=(0.0, hub.y + 0.028, hub.z - 0.010),
+            rotation=(math.radians(82.0), 0.0, 0.0),
+            body_ratio=0.45,
+        )
+    )
+
+    # 12 bold, thick gilded-bronze sunburst rays radiating across the curved front wall
+    for i in range(12):
+        deg = -150.0 + i * 30.0
+        rad = math.radians(deg)
+        is_major = (i % 2 == 0)
+        ray_len = 0.375 if is_major else 0.315
+        tx = math.sin(rad) * ray_len
+        tz = math.cos(rad) * ray_len
+        # Follow curvature of the front sandstone wall cleanly without clipping
+        ty = -0.052 * (tx * tx / 0.14)
+        p0 = (hub.x + tx * 0.36, hub.y + ty * 0.35 + 0.008, hub.z + tz * 0.36)
+        p1 = (hub.x + tx * 0.72, hub.y + ty * 0.70 - 0.006, hub.z + tz * 0.72)
+        p2 = (hub.x + tx, hub.y + ty - 0.018, hub.z + tz)
+        w0 = 0.052 if is_major else 0.038
+        objs.append(
+            make_swept_beam(
+                f"Blocker_SunRay_{i}",
+                points=[p0, p1, p2],
+                widths=[w0, w0 * 0.72, 0.015],
+                thicks=[0.040, 0.030, 0.015],
+                material=pal["bronze"],
+                bevel_width=0.002,
+            )
+        )
+
+    # Curved bronze parapet coping & steel ward finials along top ridge
+    objs.append(
         make_swept_beam(
             "Blocker_ParapetTrim",
             points=[
-                (-0.36, 0.06, 0.91),
-                (-0.20, 0.19, 0.945),
-                (0.0, 0.23, 0.96),
-                (0.20, 0.19, 0.945),
-                (0.36, 0.06, 0.91),
+                (-0.37, 0.05, 0.95),
+                (-0.20, 0.19, 1.00),
+                (0.0, 0.23, 1.02),
+                (0.20, 0.19, 1.00),
+                (0.37, 0.05, 0.95),
             ],
-            widths=[0.042] * 5,
-            thicks=[0.036] * 5,
+            widths=[0.046] * 5,
+            thicks=[0.038] * 5,
             material=pal["bronze"],
             bevel_width=0.0,
         )
     )
-
-    # Forged steel parapet spikes crowning the wall (height ~1.05m)
-    for i in range(7):
-        t = i / 6.0
-        ang = math.pi * 0.5 - math.radians(44.0) + t * math.radians(88.0)
-        sx = 0.47 * math.cos(ang)
-        sy = arc_cy + 0.47 * math.sin(ang)
-        sz = 0.92 + 0.042 * math.sin(t * math.pi)
-        spike_h = 0.11 if i in (2, 3, 4) else 0.085
+    for i in range(5):
+        t = i / 4.0
+        ang = math.pi * 0.5 - math.radians(38.0) + t * math.radians(76.0)
+        sx = 0.48 * math.cos(ang)
+        sy = arc_cy + 0.48 * math.sin(ang)
+        sz = 0.96 + 0.055 * math.sin(t * math.pi)
+        spike_h = 0.105 if i in (1, 2, 3) else 0.085
         objs.append(
             make_cone(
-                f"Blocker_ParapetSpike_{i}",
+                f"Blocker_ParapetFinial_{i}",
                 vertices=4,
                 radius1=0.028,
                 radius2=0.004,
                 depth=spike_h,
                 location=(sx, sy, sz + spike_h * 0.42),
-                material=pal["steel"],
-                bevel_width=0.003,
+                material=pal["bronze"],
+                bevel_width=0.002,
                 rotation=(0.0, 0.0, math.radians(45.0)),
             )
         )
 
-    # Central recessed glowing amber ward crystal
-    objs.append(
-        make_crystal_prism(
-            "Blocker_WardCrystal",
-            radius=0.095,
-            height=0.20,
-            sides=6,
-            material=pal["gold"],
-            location=(0.0, 0.255, 0.48),
-            rotation=(math.radians(82.0), 0.0, 0.0),
-            body_ratio=0.35,
-        )
-    )
-
-    # Rear bronze horizontal brace band for 360-degree silhouette richness
+    # Rear bronze horizontal brace band
     objs.append(
         make_swept_beam(
             "Blocker_RearBrace",
             points=[
-                (-0.30, -0.05, 0.56),
-                (-0.15, -0.02, 0.56),
-                (0.0, -0.01, 0.56),
-                (0.15, -0.02, 0.56),
-                (0.30, -0.05, 0.56),
+                (-0.30, -0.05, 0.58),
+                (-0.15, -0.02, 0.58),
+                (0.0, -0.01, 0.58),
+                (0.15, -0.02, 0.58),
+                (0.30, -0.05, 0.58),
             ],
-            widths=[0.042] * 5,
-            thicks=[0.034] * 5,
+            widths=[0.044] * 5,
+            thicks=[0.036] * 5,
             material=pal["bronze"],
             bevel_width=0.0,
         )
@@ -2588,9 +2776,7 @@ def join_and_normalize(
     # Verify bounds & polycount
     size_x = max_x - min_x
     size_y = max_y - min_y
-    size_z = max_z - min_z
     joined.data.calc_loop_triangles()
-    verts = len(joined.data.vertices)
     tris = len(joined.data.loop_triangles)
 
     if size_x > max_footprint + 1e-4 or size_y > max_footprint + 1e-4:
@@ -2685,7 +2871,7 @@ def configure_render_engine(scene: bpy.types.Scene) -> None:
 
 
 def render_studio_lineup(exported: list[dict[str, object]], preview_path: Path) -> None:
-    """Render a 1600x900 4x2 3/4 isometric studio lineup with neutral light-grey backdrop."""
+    """Render a 1600x900 4x2 3/4 isometric studio lineup with bright sunlit sky-blue backdrop."""
     clear_scene()
     scene = bpy.context.scene
     configure_render_engine(scene)
@@ -2694,33 +2880,33 @@ def render_studio_lineup(exported: list[dict[str, object]], preview_path: Path) 
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.view_settings.exposure = -0.65
+    scene.view_settings.exposure = -0.78
 
-    # Neutral light-grey studio world
-    world = bpy.data.worlds.new("StudioWorld")
+    # Bright sunlit studio sky-blue world backdrop
+    world = bpy.data.worlds.new("StudioSkyWorld")
     scene.world = world
     if bpy.app.version < (5, 0, 0):
         world.use_nodes = True
     bg = world.node_tree.nodes.get("Background")
     if bg is not None:
-        bg.inputs["Color"].default_value = (0.68, 0.70, 0.73, 1.0)
+        bg.inputs["Color"].default_value = (0.36, 0.64, 0.94, 1.0)
         bg.inputs["Strength"].default_value = 0.85
 
-    # Matte light-grey studio ground plane + dark plinth discs
-    floor_mat = make_material("StudioFloorMat", (0.72, 0.74, 0.77, 1.0), roughness=0.90)
-    bpy.ops.mesh.primitive_plane_add(size=24.0, location=(0.0, 0.0, -0.04))
+    # Bright sunlit sky-blue matte studio floor + slate-stone plinth discs
+    floor_mat = make_material("StudioFloorMat", (0.48, 0.70, 0.94, 1.0), roughness=0.92)
+    bpy.ops.mesh.primitive_plane_add(size=26.0, location=(0.0, 0.0, -0.04))
     floor = bpy.context.active_object
     floor.data.materials.append(floor_mat)
 
-    plinth_mat = make_material("StudioPlinthMat", (0.34, 0.36, 0.40, 1.0), roughness=0.72)
+    plinth_mat = make_material("StudioPlinthMat", (0.30, 0.36, 0.44, 1.0), roughness=0.72)
 
     # Front-3/4 isometric camera from (+X, +Y, +Z) so forward (+Y) turrets face viewer
     cam_pos_dir = Vector((0.62, 0.78, 0.72)).normalized()
     horiz_dir = Vector((cam_pos_dir.x, cam_pos_dir.y, 0.0)).normalized()
     cam_right = Vector((-horiz_dir.y, horiz_dir.x, 0.0))
     cam_up_xy = horiz_dir
-    cols = (-2.28, -0.76, 0.76, 2.28)
-    rows = (1.35, -1.25)
+    cols = (-2.30, -0.77, 0.77, 2.30)
+    rows = (1.32, -1.28)
 
     for idx, entry in enumerate(exported):
         col = idx % 4
@@ -2743,28 +2929,28 @@ def render_studio_lineup(exported: list[dict[str, object]], preview_path: Path) 
             if o.parent is None:
                 o.location += Vector((pos.x, pos.y, 0.0))
 
-    # Three-point studio lighting balanced for dark obsidian stone + bright crystals
+    # Bright sunlit studio three-point lighting
     key_d = bpy.data.lights.new("KeySun", type="SUN")
-    key_d.energy = 2.6
-    key_d.color = (1.0, 0.96, 0.90)
-    key_d.angle = math.radians(5.0)
+    key_d.energy = 3.1
+    key_d.color = (1.0, 0.95, 0.86)
+    key_d.angle = math.radians(4.5)
     key = bpy.data.objects.new("KeySun", key_d)
     scene.collection.objects.link(key)
     key.rotation_euler = (math.radians(-42.0), math.radians(18.0), math.radians(140.0))
 
     fill_d = bpy.data.lights.new("FillArea", type="AREA")
-    fill_d.energy = 180.0
+    fill_d.energy = 190.0
     fill_d.size = 6.5
-    fill_d.color = (0.82, 0.90, 1.0)
+    fill_d.color = (0.78, 0.90, 1.0)
     fill = bpy.data.objects.new("FillArea", fill_d)
     scene.collection.objects.link(fill)
     fill.location = (-3.5, 4.5, 4.2)
     fill.rotation_euler = (Vector((0.0, 0.0, 0.5)) - fill.location).to_track_quat("-Z", "Y").to_euler()
 
     rim_d = bpy.data.lights.new("RimArea", type="AREA")
-    rim_d.energy = 280.0
+    rim_d.energy = 260.0
     rim_d.size = 6.0
-    rim_d.color = (1.0, 0.95, 0.88)
+    rim_d.color = (1.0, 0.94, 0.84)
     rim = bpy.data.objects.new("RimArea", rim_d)
     scene.collection.objects.link(rim)
     rim.location = (-2.0, -5.8, 4.4)
@@ -2773,10 +2959,10 @@ def render_studio_lineup(exported: list[dict[str, object]], preview_path: Path) 
     # 3/4 isometric orthographic camera aligned to grid axes
     cam_d = bpy.data.cameras.new("LineupCam")
     cam_d.type = "ORTHO"
-    cam_d.ortho_scale = 6.45
+    cam_d.ortho_scale = 6.65
     cam = bpy.data.objects.new("LineupCam", cam_d)
     scene.collection.objects.link(cam)
-    cam_target = Vector((0.0, 0.0, 0.58))
+    cam_target = Vector((0.0, 0.0, 0.62))
     cam.location = cam_target + cam_pos_dir * 10.0
     cam.rotation_euler = (cam_target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
@@ -2795,7 +2981,7 @@ ASSET_SPECS: list[tuple[str, float, Callable[[dict[str, bpy.types.Material]], li
     ("turret_disc.glb", 0.92, build_turret_disc),
     ("turret_sun.glb", 0.88, build_turret_sun),
     ("turret_rain.glb", 0.88, build_turret_rain),
-    ("turret_wind.glb", 0.88, build_turret_wind),
+    ("turret_wind.glb", 0.90, build_turret_wind),
     ("crossbow.glb", 0.92, build_crossbow),
     ("whirlibase.glb", 0.94, build_whirlibase),
     ("sun_blocker.glb", 0.94, build_sun_blocker),
